@@ -292,7 +292,7 @@ Catatan penyesuaian tanpa menambah endpoint:
   - `/api/price-histories` untuk laporan perubahan harga.
 - Ekspor CSV memakai filter yang sama dengan tampilan, tanpa pagination.
 - Filter laporan: `startDate`, `endDate`, `productId`, `categoryId`, `supplierId`, dan `tipe` (jenis transaksi).
-- PRD menyebut pembatalan transaksi, tetapi belum ada endpoint-nya. **Jangan membuat endpoint pembatalan** sampai PRD diperbarui. Koreksi sementara dilakukan melalui penyesuaian stok.
+- PRD menyebut pembatalan transaksi, tetapi endpoint pembatalan, pengelolaan pengguna, dan daftar file backup tidak tercantum pada PRD bagian 21. Sesuai keputusan PRD bagian 30, endpoint tersebut tidak dibuat pada MVP. Koreksi transaksi sementara dilakukan melalui penyesuaian stok.
 
 ### 6.2 Contoh controller
 
@@ -434,7 +434,9 @@ public record ProductCreateRequest(
 ) {}
 ```
 
-Catatan: cara memasukkan stok awal belum ditetapkan (PRD bagian 30, poin 6). Sampai dikonfirmasi, request create barang tidak memuat `stok` (default 0). Apa pun keputusannya, stok awal yang dimasukkan wajib tercatat di `stock_movements` (PRD aturan bisnis 9).
+Stok awal dimasukkan melalui penyesuaian stok setelah barang dibuat dengan stok default `0`. Request create barang tidak memuat `stok`. Admin memasukkan stok fisik dan alasan penyesuaian; pencatatan menghasilkan catatan penyesuaian dan audit log, serta mutasi stok jika jumlah fisik berbeda dari stok sistem.
+
+`ProductResponse` menyertakan `namaSupplierTerakhir` sebagai field turunan dari pembelian terakhir barang tersebut; nilainya `null` jika belum pernah dibeli. Field ini tidak menambah kolom database atau endpoint.
 
 ```java
 @Component
@@ -993,7 +995,7 @@ Gunakan MySQL (Testcontainers), bukan H2, agar perilaku `CHECK`, lock, dan tipe 
 - `V1__init_schema.sql` membuat seluruh tabel PRD bagian 19 dengan InnoDB, `utf8mb4`, FK, unique, index, dan `CHECK`.
 - `V2__seed_roles_admin.sql` mengisi `ADMIN`, `OPERATOR`, dan akun admin awal.
 - Index minimal: `products(kode_barang)` unique, `products(nama_barang)`, `purchases(tanggal)`, `sales(tanggal)`, `stock_movements(product_id, tanggal)`, `price_histories(product_id, tanggal)`, `audit_logs(waktu)`.
-- Stok awal tidak boleh diisi lewat script migration atau `UPDATE` langsung, karena setiap perubahan stok wajib punya sumber transaksi (PRD aturan bisnis 9). Mekanismenya menunggu konfirmasi PRD bagian 30 poin 6.
+- Stok awal tidak boleh diisi lewat script migration atau `UPDATE` langsung. Setelah barang dibuat dengan stok `0`, stok awal dicatat melalui penyesuaian stok sesuai keputusan PRD bagian 30 dan aturan bisnis 9.
 
 Contoh potongan:
 

@@ -471,18 +471,23 @@ MVP harus mencakup:
 - Barang memiliki satuan yang dapat dicatat seperti botol, unit, set, atau pcs.
 - Sistem digunakan pada komputer yang memiliki akses ke backend.
 
-### Informasi yang perlu dikonfirmasi
+### Keputusan
+
+1. Cetak nota tidak dibuat pada MVP; tombol cetak disembunyikan.
+2. Respons barang menyertakan `namaSupplierTerakhir` sebagai field turunan dari pembelian terakhir barang tersebut. Field ini tidak menambah kolom database atau endpoint.
+3. Endpoint yang belum tercantum pada bagian 21 tidak dibuat pada MVP. Ini mencakup pembatalan transaksi, pengelolaan pengguna, dan daftar file backup.
+4. Stok awal dimasukkan melalui penyesuaian stok setelah barang dibuat. Barang baru memiliki stok `0`; admin memasukkan jumlah fisik dan alasan penyesuaian. Catatan disimpan pada `stock_adjustments` dan audit log; mutasi stok dibuat jika jumlah fisik berbeda dari stok sistem, sesuai aturan penyesuaian stok.
+
+### Informasi yang masih perlu dikonfirmasi
 
 1. Apakah aplikasi digunakan pada satu komputer atau beberapa komputer?
-2. Apakah pemilik membutuhkan cetak nota?
-3. Apakah penjualan harus menyimpan data pelanggan?
-4. Apakah pembayaran tunai dan transfer perlu dibedakan?
-5. Apakah barang retur atau rusak perlu dikelola?
-6. Apakah stok awal akan dimasukkan secara manual?
-7. Apakah laporan harus diekspor ke PDF atau Excel?
-8. Apakah diperlukan barcode?
-9. Apakah diperlukan pengguna selain pemilik?
-10. Apakah backup dilakukan secara manual atau otomatis?
+2. Apakah penjualan harus menyimpan data pelanggan?
+3. Apakah pembayaran tunai dan transfer perlu dibedakan?
+4. Apakah barang retur atau rusak perlu dikelola?
+5. Apakah laporan harus diekspor ke PDF atau Excel?
+6. Apakah diperlukan barcode?
+7. Apakah diperlukan pengguna selain pemilik?
+8. Apakah backup dilakukan secara manual atau otomatis?
 
 ## 31. Kriteria Keberhasilan Produk
 

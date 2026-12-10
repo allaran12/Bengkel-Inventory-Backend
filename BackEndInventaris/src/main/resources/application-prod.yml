@@ -1,0 +1,8 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    com.bengkel.inventory: INFO
+    org.hibernate.SQL: WARN

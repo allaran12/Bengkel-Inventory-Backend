@@ -34,9 +34,9 @@
 
 - **Nama tampilan:** "Inventaris Bengkel".
 - **Kesan:** rapi, tegas, dan bisa dipercaya, seperti papan kerja bengkel yang tertata.
-- **Bentuk:** sudut membulat kecil (6 px), garis tipis abu-abu, bayangan sangat tipis hanya pada dialog dan notifikasi.
+- **Bentuk:** sudut membulat (8–20 px) pada navigasi dan panel profil, garis tipis abu-abu, bayangan sangat tipis hanya pada dialog dan notifikasi.
 - **Ikon:** ikon garis (outline) satu warna ukuran 16 px untuk menu dan tombol, dari set ikon SVG yang sama (FlatLaf Extras `FlatSVGIcon`). Ikon selalu didampingi teks, kecuali tombol ikon di tabel yang memiliki tooltip.
-- **Logo:** teks "Inventaris Bengkel" di sidebar dengan ikon kunci pas sederhana. Tidak ada maskot atau ilustrasi.
+- **Logo:** gunakan gambar logo inventaris yang disediakan pengguna di sidebar, dengan teks ringkas "Inventaris".
 - **Look and Feel:** FlatLaf Light dengan tema kustom `BengkelLaf`.
 
 ---
@@ -142,7 +142,7 @@ Satuan dasar **8 px**.
 | Tinggi baris tabel | 32 px |
 | Tinggi header tabel | 34 px |
 | Lebar label form (kiri) | 140 px |
-| Lebar sidebar | 220 px |
+| Lebar sidebar | 188 px |
 | Tinggi topbar | 56 px |
 
 Layout Swing: `BorderLayout` untuk kerangka, `GridBagLayout` untuk form, `FlowLayout`/`BoxLayout` untuk baris tombol dan filter, `CardLayout` untuk pergantian halaman. Spacing memakai `EmptyBorder` dan `Box.createRigidArea`, tidak memakai posisi absolut (`null` layout).
@@ -168,7 +168,7 @@ Layout Swing: `BorderLayout` untuk kerangka, `GridBagLayout` untuk form, `FlowLa
 ┌────────────┬──────────────────────────────────────────────────────┐
 │            │ TOPBAR (56 px): judul halaman · tanggal · koneksi · akun │
 │  SIDEBAR   ├──────────────────────────────────────────────────────┤
-│  (220 px)  │ KONTEN (padding 24 px, CardLayout)                    │
+│  (188 px)  │ KONTEN (padding 24 px, CardLayout)                    │
 │            │  ┌ Header halaman: judul + subjudul ─── tombol utama ┐ │
 │            │  ├ Baris filter & pencarian                          ┤ │
 │            │  ├ Isi: tabel / form / kartu                         ┤ │
@@ -183,7 +183,7 @@ Swing: `MainFrame` (`JFrame`) → `BorderLayout.WEST` = `SidebarPanel`, `BorderL
 ## 9. Struktur Sidebar
 
 ```text
- 🔧 Inventaris Bengkel
+  [Logo] Inventaris
  ─────────────────────
  RINGKASAN
    ▣ Dashboard
@@ -199,16 +199,16 @@ Swing: `MainFrame` (`JFrame`) → `BorderLayout.WEST` = `SidebarPanel`, `BorderL
    ⌂ Supplier
  LAPORAN
    ▥ Laporan
- SISTEM
-   ⚙ Pengaturan
  ─────────────────────
- v1.0
+                           [Keluar]
 ```
 
 - Penjualan diletakkan paling atas di Transaksi karena paling sering dipakai.
-- Menu aktif: latar `sidebar-active`, garis putih 3 px di kiri, teks bold.
-- Judul grup: 11 px, huruf kapital, warna `#9FB3C8`, tidak bisa diklik.
+- Sidebar memakai panel rounded, lebar 188 px, ikon outline, dan teks navigasi 12 px.
+- Menu aktif: latar `sidebar-active`, garis putih tipis di kiri, teks bold.
+- Judul grup: 10 px, huruf kapital, warna sekunder, tidak bisa diklik.
 - Menu disembunyikan sesuai role. Role Operator (tahap lanjutan) hanya melihat Dashboard, Penjualan, dan Data Barang (lihat saja).
+- Tombol Keluar berupa ikon saja di bagian bawah sidebar; tooltip dan accessible name tetap "Keluar".
 - Swing: `JPanel` + `BoxLayout.Y_AXIS`, setiap item adalah `JToggleButton` dalam satu `ButtonGroup`.
 
 ---
@@ -227,7 +227,11 @@ Swing: `MainFrame` (`JFrame`) → `BorderLayout.WEST` = `SidebarPanel`, `BorderL
 | Kiri | Judul halaman (20 px bold) + subjudul satu kalimat (12 px, `text-secondary`) |
 | Tengah-kanan | Tanggal hari ini |
 | Status koneksi | `● Terhubung` (hijau) / `● Tidak terhubung` (merah, dengan tooltip "Server tidak dapat dihubungi") |
-| Akun | Nama pengguna + role, menu: "Pengaturan", "Keluar" |
+| Profil | Avatar kosong, username dan role; klik membuka drawer dari sisi kanan |
+
+Drawer profil menyediakan tombol Pengaturan untuk Admin dan Keluar untuk semua role. Klik di luar drawer atau tombol tutup menyembunyikannya.
+
+Avatar profil memakai ilustrasi profil kosong dari ikon SVG bawaan aplikasi; nama tampilan saat ini menggunakan username dari sesi login.
 
 Keluar selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi sudah disimpan."
 
@@ -284,7 +288,7 @@ Label keuntungan selalu ditulis **"Estimasi Keuntungan"** dengan tooltip: "Harga
 
 Menu `⋯`: "Lihat mutasi stok", "Lihat riwayat harga", "Sesuaikan stok", "Nonaktifkan" / "Aktifkan". **Tidak ada aksi Hapus.**
 
-Catatan data: entitas `products` di PRD tidak memiliki kolom supplier. Kolom Supplier diisi dari **pembelian terakhir** barang tersebut (field turunan pada respons barang, misalnya `namaSupplierTerakhir`). Field ini perlu disepakati dengan backend; tidak membutuhkan endpoint baru.
+Catatan data: entitas `products` di PRD tidak memiliki kolom supplier. Kolom Supplier diisi dari **pembelian terakhir** barang tersebut melalui field turunan `namaSupplierTerakhir` pada respons barang. Nilainya "—" jika barang belum pernah dibeli. Tidak menambah kolom database atau endpoint.
 
 **Form Tambah/Ubah Barang (dialog 560 px):**
 
@@ -300,7 +304,8 @@ Catatan data: entitas `products` di PRD tidak memiliki kolom supplier. Kolom Sup
 | Stok saat ini | Label baca-saja | Hanya saat ubah. Teks: "Ubah stok melalui Penyesuaian Stok" |
 
 Saat ubah harga, tampilkan info biru: "Perubahan harga akan tercatat di riwayat harga."
-Input stok awal untuk barang baru **[Menunggu PRD — bagian 30 poin 6]**.
+Barang baru dibuat dengan stok `0`. Setelah tersimpan, admin memasukkan jumlah fisik awal melalui Penyesuaian Stok dengan alasan yang menjelaskan bahwa ini adalah stok awal. Form barang tidak menyediakan input stok.
+Setelah barang baru berhasil dibuat, sediakan aksi `Catat Stok Awal` yang membuka Penyesuaian Stok dengan barang tersebut sudah dipilih.
 
 ---
 
@@ -362,7 +367,7 @@ Sama dengan Pembelian: **Daftar Penjualan** dan **Penjualan Baru**.
 2. **Input barang:** Barang (pencarian), label **Stok tersedia: 12 botol**, Jumlah, Harga Jual (default harga jual barang), `Tambah ke Daftar`.
 3. **Daftar item:** No · Kode · Nama Barang · Stok Tersedia · Jumlah · Harga Jual · Subtotal · Hapus.
 4. **Ringkasan:** Total Penjualan (besar), Estimasi Modal, Estimasi Keuntungan (hijau; merah jika negatif).
-5. **Tombol:** `Batal` · `Simpan Penjualan` · `Cetak Nota` (setelah tersimpan, jika diaktifkan).
+5. **Tombol:** `Batal` · `Simpan Penjualan`.
 
 Perilaku:
 - Barang habis tetap tampil di pencarian dengan badge "Habis", tetapi tidak bisa ditambahkan.
@@ -370,7 +375,7 @@ Perilaku:
 - Harga jual < harga beli → baris bertint kuning dan konfirmasi tambahan saat simpan.
 - Jika server menolak karena stok berubah (`INSUFFICIENT_STOCK`), form **tidak dikosongkan**, baris bermasalah disorot, dan stok tersedia dimuat ulang.
 
-Fitur cetak nota termasuk *Could have* dan masih menunggu konfirmasi (PRD bagian 30 poin 2). Jika diaktifkan, cetak memakai data detail transaksi yang sudah ada (`java.awt.print`), tanpa endpoint baru.
+Cetak nota tidak termasuk MVP sesuai keputusan PRD bagian 30. Tombol cetak nota disembunyikan pada alur penjualan; tombol cetak pembelian juga tidak ditampilkan.
 
 ---
 
@@ -443,13 +448,13 @@ Halaman "Pengaturan" dengan tab:
 | Akun | Nama pengguna, role, tombol `Keluar` | Tersedia |
 | Koneksi Server | Alamat server, batas waktu, tombol `Simpan` (ditulis ke `client.properties`) | Tersedia |
 | Cadangkan & Pulihkan Data | Hanya Admin | Tersedia |
-| Pengguna | Daftar pengguna, tambah, nonaktifkan | **[Menunggu PRD]** — FR-02 belum memiliki endpoint. Tab disembunyikan. |
+| Pengguna | Daftar pengguna, tambah, nonaktifkan | Tidak dibuat pada MVP; endpoint pengelolaan pengguna belum tercantum di PRD. Tab disembunyikan. |
 | Ganti Kata Sandi | — | **[Menunggu PRD]** — tidak ada endpoint |
 
 **Cadangkan & Pulihkan Data**
 - `Cadangkan Sekarang` → proses → notifikasi berisi nama file, ukuran, dan waktu.
 - `Pulihkan Data` (tombol bahaya) → konfirmasi dua langkah, termasuk mengetik kata `PULIHKAN`.
-- Daftar cadangan: PRD tidak menyediakan endpoint daftar file. Client menampilkan riwayat cadangan yang dibuat dari komputer ini dan menyediakan field nama file. Kebutuhan endpoint daftar cadangan dicatat sebagai masukan PRD.
+- Daftar file backup dari server tidak ditampilkan pada MVP karena endpoint-nya belum tercantum di PRD. Restore menggunakan field nama file yang tersedia sesuai kontrak endpoint restore.
 
 Pengaturan alamat server juga dapat dibuka dari layar Masuk (tautan "Pengaturan server").
 
@@ -678,7 +683,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 5. [Simpan Pembelian] ▸ Dialog: "Simpan pembelian? 2 barang · Rp 1.250.000. Stok akan bertambah."
 6. [Simpan] ▸ tombol "Menyimpan…"
 7a. Berhasil ▸ toast hijau "Pembelian PB-20261210-000015 tersimpan" ▸ tampilkan nomor & total dari server
-      ▸ [Cetak] (jika aktif) / [Pembelian Baru]
+      ▸ [Pembelian Baru]
 7b. Gagal validasi ▸ field disorot, form tetap terisi
 7c. Waktu habis ▸ dialog cek daftar transaksi sebelum simpan ulang
 ```
@@ -696,7 +701,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 5. [Simpan Penjualan]
    └ Ada harga jual < harga beli ▸ konfirmasi tambahan "Ada barang dijual rugi. Lanjutkan?"
 6. Dialog: "Simpan penjualan? 3 barang · Rp 270.000. Stok akan berkurang."
-7a. Berhasil ▸ toast hijau ▸ nomor, total, dan keuntungan dari server ▸ [Cetak Nota] / [Penjualan Baru]
+7a. Berhasil ▸ toast hijau ▸ nomor, total, dan keuntungan dari server ▸ [Penjualan Baru]
 7b. Server menolak stok ▸ dialog merah "Stok Busi Standar tinggal 3 pcs" ▸ baris disorot, stok dimuat ulang
 7c. Waktu habis ▸ dialog cek daftar penjualan sebelum simpan ulang
 ```
@@ -790,13 +795,13 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ ⌂ Supplier    │ └─────────────────────┘ └─────────────────────┘ └─────────────────────┘   │
 │LAPORAN        │                                                                           │
 │ ▥ Laporan     │ Barang yang Perlu Dibeli      Lihat semua │ Transaksi Terbaru              │
-│SISTEM         │ ┌─────────────────────────────────────────┐ ┌───────────────────────────┐ │
-│ ⚙ Pengaturan  │ │Kode    Nama           Stok Min Status    │ │Jenis      No.      Total  │ │
+│               │ ┌─────────────────────────────────────────┐ ┌───────────────────────────┐ │
+│               │ │Kode    Nama           Stok Min Status    │ │Jenis      No.      Total  │ │
 │               │ │OLI-001 Oli Motor 1L     0   5 [✕ Habis] ⊕│ │[Jual] PJ-…0042  270.000  │ │
 │               │ │BSI-003 Busi Standar     3   5 [! Rendah]⊕│ │[Beli] PB-…0015 1.250.000 │ │
 │               │ │KMP-010 Kampas Rem       2   4 [! Rendah]⊕│ │[Jual] PJ-…0041   85.000  │ │
 │               │ └─────────────────────────────────────────┘ └───────────────────────────┘ │
-│ v1.0          │  ⊕ = Catat Pembelian                                                      │
+│ [Keluar]      │  ⊕ = Catat Pembelian                                                      │
 └───────────────┴──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -942,7 +947,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │                                              Estimasi Modal       Rp 310.000          │
 │                                              Estimasi Keuntungan  Rp  95.000          │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ [ Batal ]                                    [ Cetak Nota ]  [ Simpan Penjualan ]     │
+│ [ Batal ]                                                     [ Simpan Penjualan ]     │
 │                                              (Simpan tidak aktif: ada stok kurang)   │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -1052,8 +1057,8 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 **Kesesuaian kebutuhan**
 - [ ] Setiap halaman memakai endpoint yang ada di PRD bagian 21; bagian bertanda [Menunggu PRD] tidak dibangun.
-- [ ] Field turunan "Supplier terakhir" pada respons barang sudah disepakati dengan backend.
-- [ ] Keputusan cetak nota (PRD 30 poin 2) dan stok awal (PRD 30 poin 6) sudah dikonfirmasi atau fiturnya disembunyikan.
+- [ ] Field turunan `namaSupplierTerakhir` pada respons barang berasal dari pembelian terakhir; bukan kolom database baru.
+- [ ] Cetak nota disembunyikan dan stok awal dicatat melalui Penyesuaian Stok sesuai keputusan PRD bagian 30.
 
 **Visual**
 - [ ] Warna hanya dari token bagian 4; kontras teks ≥ 4,5 : 1.
