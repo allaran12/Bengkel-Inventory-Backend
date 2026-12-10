@@ -21,9 +21,9 @@
 |---|---|
 | **Seperti buku catatan, tapi lebih rapi** | Istilah sehari-hari bengkel: "Barang", "Jumlah", "Harga Beli", bukan "SKU", "Qty", "COGS". |
 | **Satu halaman, satu tugas** | Halaman daftar untuk melihat dan mencari. Form untuk mencatat. Tidak dicampur. |
-| **Data dulu, hiasan belakangan** | Tidak ada gambar latar, gradasi, atau ilustrasi. Ruang dipakai untuk angka dan tabel. |
+| **Data dulu, hiasan belakangan** | Foto hanya digunakan pada panel kiri login. Halaman kerja tetap memakai bidang warna sederhana dan mengutamakan angka serta tabel. |
 | **Warna punya arti** | Kuning = stok rendah, merah = habis/bahaya, hijau = berhasil, biru = aksi utama. Warna tidak dipakai untuk hiasan. |
-| **Warna tidak pernah sendirian** | Setiap warna status selalu disertai teks atau ikon ("Stok Rendah", "Habis"). |
+| **Warna tidak pernah sendirian** | Setiap warna status selalu disertai label teks ("Stok Rendah", "Habis"). |
 | **Cegah, baru beri tahu** | Tombol simpan tidak bisa menghasilkan transaksi ganda. Stok kurang terlihat sebelum disimpan. |
 | **Konfirmasi untuk hal yang tidak bisa dibatalkan** | Simpan transaksi, penyesuaian, nonaktifkan, dan pulihkan data selalu dikonfirmasi. |
 | **Konsisten** | Posisi judul, tombol utama, filter, tabel, dan pagination sama di semua halaman. |
@@ -35,8 +35,10 @@
 - **Nama tampilan:** "Inventaris Bengkel".
 - **Kesan:** rapi, tegas, dan bisa dipercaya, seperti papan kerja bengkel yang tertata.
 - **Bentuk:** sudut membulat (8–20 px) pada navigasi dan panel profil, garis tipis abu-abu, bayangan sangat tipis hanya pada dialog dan notifikasi.
-- **Ikon:** ikon garis (outline) satu warna ukuran 16 px untuk menu dan tombol, dari set ikon SVG yang sama (FlatLaf Extras `FlatSVGIcon`). Ikon selalu didampingi teks, kecuali tombol ikon di tabel yang memiliki tooltip.
-- **Logo:** gunakan gambar logo inventaris yang disediakan pengguna di sidebar, dengan teks ringkas "Inventaris".
+- **Ikon:** tidak memakai ikon dekoratif pada menu, tombol, status, maupun form. Logo dan avatar tetap memakai gambar bawaan aplikasi.
+- **Logo:** tampilkan hanya `images/logo.png` di tengah bagian atas sidebar, serta gunakan pada kartu login dan panel kiri login; ukuran mengikuti konteks. Jika gagal dibaca, tampilkan inisial "IB" di lingkaran warna primary.
+- **Avatar:** gunakan gambar bawaan aplikasi `images/avatar.png` secara bulat. Tidak ada foto per pengguna karena tabel `users` tidak memiliki kolom foto. Jika aset tidak tersedia, tampilkan inisial username.
+- **Login:** pertahankan foto inventaris pada panel kiri dengan overlay warna `sidebar-bg` 70%; kartu login berada di tengah panel kanan.
 - **Look and Feel:** FlatLaf Light dengan tema kustom `BengkelLaf`.
 
 ---
@@ -52,6 +54,7 @@
 | `primary-soft` | `#E5EEF8` | Latar baris terpilih, chip filter aktif |
 | `sidebar-bg` | `#16324F` | Latar sidebar |
 | `sidebar-text` | `#E6EDF5` | Teks menu sidebar |
+| `sidebar-hover` | putih 8% | Latar menu saat hover |
 | `sidebar-active` | `#1F4E79` | Latar menu aktif (+ garis kiri putih 3 px) |
 | `bg-app` | `#F5F7FA` | Latar area konten |
 | `bg-surface` | `#FFFFFF` | Kartu, tabel, form, dialog |
@@ -83,8 +86,12 @@ Semua pasangan teks/latar di atas memiliki rasio kontras **minimal 4,5 : 1**.
 @background = #F5F7FA
 @foreground = #1F2933
 Component.arc = 6
+Component.minimumHeight = 36
 Button.arc = 6
+Button.minimumHeight = 40
 TextComponent.arc = 6
+TextField.minimumHeight = 40
+ComboBox.minimumHeight = 40
 Component.focusWidth = 2
 Component.focusColor = #1F4E79
 Table.rowHeight = 32
@@ -129,7 +136,7 @@ Satuan dasar **8 px**.
 
 | Token | Nilai | Penggunaan |
 |---|---|---|
-| `xs` | 4 px | Jarak ikon–teks |
+| `xs` | 4 px | Jarak elemen rapat |
 | `sm` | 8 px | Jarak antartombol, label–input |
 | `md` | 16 px | Jarak antarfield, padding kartu |
 | `lg` | 24 px | Padding area konten, jarak antarbagian |
@@ -137,9 +144,11 @@ Satuan dasar **8 px**.
 
 | Elemen | Ukuran |
 |---|---|
-| Tinggi input dan combo box | 32 px |
-| Tinggi tombol | 34 px |
-| Tinggi baris tabel | 32 px |
+| Tinggi input dan combo box | minimal 40 px |
+| Tinggi tombol | minimal 40 px |
+| Kartu login | 400 × 500 px, padding 32 px |
+| Tinggi item menu sidebar | 46 px |
+| Tinggi baris tabel | 44 px |
 | Tinggi header tabel | 34 px |
 | Lebar label form (kiri) | 140 px |
 | Lebar sidebar | 188 px |
@@ -169,46 +178,48 @@ Layout Swing: `BorderLayout` untuk kerangka, `GridBagLayout` untuk form, `FlowLa
 │            │ TOPBAR (56 px): judul halaman · tanggal · koneksi · akun │
 │  SIDEBAR   ├──────────────────────────────────────────────────────┤
 │  (188 px)  │ KONTEN (padding 24 px, CardLayout)                    │
-│            │  ┌ Header halaman: judul + subjudul ─── tombol utama ┐ │
+│            │  ┌ Header aksi halaman (tanpa judul ulang) ─────────┐ │
 │            │  ├ Baris filter & pencarian                          ┤ │
 │            │  ├ Isi: tabel / form / kartu                         ┤ │
 │            │  └ Footer: pagination / total / tombol aksi          ┘ │
 └────────────┴──────────────────────────────────────────────────────┘
 ```
 
-Swing: `MainFrame` (`JFrame`) → `BorderLayout.WEST` = `SidebarPanel`, `BorderLayout.NORTH` = `TopbarPanel`, `BorderLayout.CENTER` = `contentPanel` dengan `CardLayout`. Setiap halaman adalah `JPanel` yang mewarisi `BasePagePanel` (header, filter, isi, footer).
+Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel konten `CardLayout`. Judul/subjudul hanya muncul pada topbar. Setiap halaman `BasePagePanel` memakai area aksi opsional, filter, isi, dan footer.
 
 ---
 
 ## 9. Struktur Sidebar
 
 ```text
-  [Logo] Inventaris
+             [Logo]
  ─────────────────────
  RINGKASAN
-   ▣ Dashboard
+   Dashboard
  TRANSAKSI
-   ↗ Penjualan
-   ↙ Pembelian
+   Penjualan
+   Pembelian
  STOK
-   ⇅ Mutasi Stok
-   ✎ Penyesuaian Stok
+   Mutasi Stok
+   Penyesuaian Stok
  DATA MASTER
-   ▤ Data Barang
-   ◫ Kategori
-   ⌂ Supplier
+   Data Barang
+   Kategori
+   Supplier
  LAPORAN
-   ▥ Laporan
+   Laporan
  ─────────────────────
-                           [Keluar]
+ Logout
 ```
 
 - Penjualan diletakkan paling atas di Transaksi karena paling sering dipakai.
-- Sidebar memakai panel rounded, lebar 188 px, ikon outline, dan teks navigasi 12 px.
-- Menu aktif: latar `sidebar-active`, garis putih tipis di kiri, teks bold.
-- Judul grup: 10 px, huruf kapital, warna sekunder, tidak bisa diklik.
+- Sidebar memakai panel rounded, lebar 188 px dan teks navigasi 12 px tanpa ikon. Tiap item setinggi 46 px, margin horizontal 12 px, radius 10 px.
+- Keadaan semua item seragam: normal transparan dengan teks redup; hover putih transparan 8% dengan teks putih; aktif berlatar `sidebar-active`, teks bold putih, dan indikator putih membulat 3 px di kiri.
+- Hover berubah selama 150 ms dengan animasi warna ringan. Fokus keyboard selalu terlihat; navigasi menggunakan satu `ButtonGroup`.
+- Judul grup 11 px, kapital, warna `#9FB3C8`, dan jarak atas 20 px; tidak bisa diklik.
 - Menu disembunyikan sesuai role. Role Operator (tahap lanjutan) hanya melihat Dashboard, Penjualan, dan Data Barang (lihat saja).
-- Tombol Keluar berupa ikon saja di bagian bawah sidebar; tooltip dan accessible name tetap "Keluar".
+- Tombol teks Logout ada di bagian bawah sidebar dan meminta konfirmasi; versi tidak ditampilkan.
+- Pengaturan hanya tersedia pada drawer profil dari kanan dan berisi placeholder "Segera tersedia". Tidak ada menu Pengaturan di sidebar.
 - Swing: `JPanel` + `BoxLayout.Y_AXIS`, setiap item adalah `JToggleButton` dalam satu `ButtonGroup`.
 
 ---
@@ -217,7 +228,7 @@ Swing: `MainFrame` (`JFrame`) → `BorderLayout.WEST` = `SidebarPanel`, `BorderL
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Data Barang                        Kamis, 10/12/2026   ● Terhubung   Admin ▾ │
+│ Data Barang                     Kamis, 10/12/2026   Terhubung   [avatar] Admin     │
 │ Kelola barang, harga, dan stok minimum                                     │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
@@ -226,14 +237,14 @@ Swing: `MainFrame` (`JFrame`) → `BorderLayout.WEST` = `SidebarPanel`, `BorderL
 |---|---|
 | Kiri | Judul halaman (20 px bold) + subjudul satu kalimat (12 px, `text-secondary`) |
 | Tengah-kanan | Tanggal hari ini |
-| Status koneksi | `● Terhubung` (hijau) / `● Tidak terhubung` (merah, dengan tooltip "Server tidak dapat dihubungi") |
-| Profil | Avatar kosong, username dan role; klik membuka drawer dari sisi kanan |
+| Status koneksi | Label `Terhubung` atau `Tidak terhubung` dengan warna status; tanpa simbol tambahan |
+| Profil | Avatar aplikasi bulat, username bold dan role di bawah. Klik chip membuka drawer profil animatif dari kanan. |
 
-Drawer profil menyediakan tombol Pengaturan untuk Admin dan Keluar untuk semua role. Klik di luar drawer atau tombol tutup menyembunyikannya.
+Drawer profil menyediakan Pengaturan untuk Admin. Klik di luar drawer, tombol Tutup, atau Escape menyembunyikannya. Logout tersedia sebagai tombol di bawah sidebar.
 
-Avatar profil memakai ilustrasi profil kosong dari ikon SVG bawaan aplikasi; nama tampilan saat ini menggunakan username dari sesi login.
+Avatar profil memakai gambar bawaan aplikasi `images/avatar.png`, bukan foto per pengguna. Username diambil dari sesi login dan role ditampilkan di bawahnya. Jika gambar tidak dapat dimuat, gunakan inisial username.
 
-Keluar selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi sudah disimpan."
+Logout selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi sudah disimpan."
 
 ---
 
@@ -241,7 +252,7 @@ Keluar selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi suda
 
 Data berasal dari `GET /api/dashboard/summary`.
 
-**Baris 1 — Pemilih periode:** `[Bulan ini ▾]` dengan pilihan Hari ini, 7 hari terakhir, Bulan ini, Bulan lalu, Pilih tanggal…
+**Baris 1 — Pemilih periode:** combo box `Bulan ini` dengan pilihan Hari ini, 7 hari terakhir, Bulan ini, Bulan lalu, dan Pilih tanggal.
 
 **Baris 2–3 — Kartu statistik (3 kolom × 2 baris):**
 
@@ -267,9 +278,9 @@ Label keuntungan selalu ditulis **"Estimasi Keuntungan"** dengan tooltip: "Harga
 
 ## 12. Halaman Data Barang
 
-**Header:** "Data Barang" · tombol utama `+ Tambah Barang`.
+**Header:** "Data Barang" · tombol utama `Tambah Barang`.
 
-**Filter:** pencarian "Cari kode atau nama barang", Kategori ▾, Supplier ▾, Status stok ▾ (Semua, Aman, Stok Rendah, Habis), Tampilkan ▾ (Aktif, Nonaktif, Semua), tombol `Reset`.
+**Filter:** pencarian "Cari kode atau nama barang", combo box Kategori, Supplier, Status stok (Semua, Aman, Stok Rendah, Habis), Tampilkan (Aktif, Nonaktif, Semua), tombol `Reset`.
 
 **Tabel barang:**
 
@@ -284,9 +295,9 @@ Label keuntungan selalu ditulis **"Estimasi Keuntungan"** dengan tooltip: "Harga
 | Stok | 80 | Kanan | `4 botol` |
 | Stok Min. | 70 | Kanan | `5` |
 | Status | 105 | Tengah | Badge: Aman / Stok Rendah / Habis / Nonaktif |
-| Aksi | 120 | Tengah | `Ubah` + menu `⋯` |
+| Aksi | 120 | Tengah | `Ubah` + menu `Lainnya` |
 
-Menu `⋯`: "Lihat mutasi stok", "Lihat riwayat harga", "Sesuaikan stok", "Nonaktifkan" / "Aktifkan". **Tidak ada aksi Hapus.**
+Menu `Lainnya`: "Lihat mutasi stok", "Lihat riwayat harga", "Sesuaikan stok", "Nonaktifkan" / "Aktifkan". **Tidak ada aksi Hapus.**
 
 Catatan data: entitas `products` di PRD tidak memiliki kolom supplier. Kolom Supplier diisi dari **pembelian terakhir** barang tersebut melalui field turunan `namaSupplierTerakhir` pada respons barang. Nilainya "—" jika barang belum pernah dibeli. Tidak menambah kolom database atau endpoint.
 
@@ -311,8 +322,8 @@ Setelah barang baru berhasil dibuat, sediakan aksi `Catat Stok Awal` yang membuk
 
 ## 13. Halaman Kategori
 
-- Header: "Kategori Barang" · `+ Tambah Kategori`.
-- Filter: pencarian nama, Tampilkan ▾ (Aktif/Nonaktif/Semua).
+- Header: "Kategori Barang" · `Tambah Kategori`.
+- Filter: pencarian nama, combo box Tampilkan (Aktif/Nonaktif/Semua).
 - Tabel: Nama Kategori · Status · Aksi (`Ubah`, `Nonaktifkan`/`Aktifkan`).
 - Form dialog kecil (400 px): Nama Kategori* dan Status.
 - Nama kategori duplikat: pesan di bawah field "Kategori 'Oli' sudah ada".
@@ -322,9 +333,9 @@ Setelah barang baru berhasil dibuat, sediakan aksi `Catat Stok Awal` yang membuk
 
 ## 14. Halaman Supplier
 
-- Header: "Supplier" · `+ Tambah Supplier`.
-- Filter: pencarian nama atau telepon, Tampilkan ▾.
-- Tabel: Nama Supplier · Telepon · Alamat (dipotong, tooltip lengkap) · Status · Aksi (`Ubah`, `Nonaktifkan`/`Aktifkan`, `Lihat pembelian`).
+- Header: "Supplier" · `Tambah Supplier`.
+- Filter: pencarian nama atau telepon, combo box Tampilkan.
+- Tabel: Nama Supplier · Telepon · Alamat (dipotong, tooltip lengkap) · Status · Aksi (`Ubah`, `Nonaktifkan`/`Aktifkan`). Aksi `Lihat pembelian` ditambahkan bersama fitur Pembelian.
 - Form dialog: Nama Supplier*, Telepon, Alamat (`JTextArea` 3 baris), Status.
 - Supplier nonaktif tidak muncul di pilihan form pembelian baru.
 
@@ -335,8 +346,8 @@ Setelah barang baru berhasil dibuat, sediakan aksi `Catat Stok Awal` yang membuk
 Dua tampilan dalam satu menu (`CardLayout`): **Daftar Pembelian** dan **Pembelian Baru**.
 
 **Daftar Pembelian**
-- Header: "Pembelian" · `+ Pembelian Baru`.
-- Filter: periode tanggal, Supplier ▾, pencarian nomor transaksi.
+- Header: "Pembelian" · `Pembelian Baru`.
+- Filter: periode tanggal, combo box Supplier, pencarian nomor transaksi.
 - Tabel: No. Transaksi · Tanggal · Supplier · Jumlah Barang · Total · Status · Aksi (`Lihat`).
 - Detail pembelian dibuka dalam dialog baca-saja.
 
@@ -344,13 +355,13 @@ Dua tampilan dalam satu menu (`CardLayout`): **Daftar Pembelian** dan **Pembelia
 
 1. **Informasi transaksi (atas):** Supplier* (combo dengan pencarian), Tanggal* (default hari ini), No. Transaksi (teks abu "Dibuat otomatis setelah disimpan").
 2. **Input barang (tengah atas):** Barang (combo pencarian kode/nama), Jumlah, Harga Beli (default harga beli terakhir), tombol `Tambah ke Daftar`.
-3. **Daftar item (tengah):** No · Kode · Nama Barang · Satuan · Jumlah · Harga Beli · Subtotal · Hapus (ikon ✕). Jumlah dan harga bisa diubah langsung di tabel.
+3. **Daftar item (tengah):** No · Kode · Nama Barang · Satuan · Jumlah · Harga Beli · Subtotal · tombol teks `Hapus item`. Jumlah dan harga bisa diubah langsung di tabel.
 4. **Ringkasan (bawah kanan):** Jumlah jenis barang, **Total Pembelian** (22 px bold).
 5. **Tombol (bawah):** `Batal` (sekunder, kiri) · `Simpan Pembelian` (utama, kanan) · `Cetak` (muncul setelah tersimpan, hanya jika fitur cetak diaktifkan).
 
 Perilaku:
 - Barang yang sama ditambahkan dua kali → jumlah digabung, bukan baris baru.
-- Harga beli berbeda dari harga terakhir → ikon info di sel dengan tooltip "Harga terakhir Rp 48.000. Perubahan akan tercatat."
+- Harga beli berbeda dari harga terakhir → keterangan teks "Harga terakhir Rp 48.000. Perubahan akan tercatat."
 - Total di layar adalah perkiraan. Setelah tersimpan, layar menampilkan total dari server.
 
 ---
@@ -383,7 +394,7 @@ Cetak nota tidak termasuk MVP sesuai keputusan PRD bagian 30. Tombol cetak nota 
 
 Subjudul: "Riwayat keluar-masuk setiap barang". Halaman baca-saja.
 
-- Filter: periode, Barang ▾, Kategori ▾, Jenis ▾ (Pembelian, Penjualan, Penyesuaian), tombol `Ekspor CSV`.
+- Filter: periode, combo box Barang, Kategori, Jenis (Pembelian, Penjualan, Penyesuaian), tombol `Ekspor CSV`.
 - Tabel: Tanggal · Kode · Nama Barang · Jenis · No. Transaksi · **Masuk** · **Keluar** · Stok Sebelum · Stok Sesudah · Oleh.
 - Masuk ditulis hijau dengan tanda `+`, keluar merah dengan tanda `−`.
 - Pemakai cukup membaca "Masuk/Keluar"; istilah teknis `PURCHASE_IN`, `SALE_OUT`, dll. tidak pernah tampil.
@@ -401,7 +412,7 @@ Subjudul: "Riwayat keluar-masuk setiap barang". Halaman baca-saja.
 
 Subjudul: "Samakan stok di aplikasi dengan hitungan fisik di rak".
 
-**Daftar Penyesuaian:** Tanggal · Barang · Stok Sistem · Stok Fisik · Selisih · Alasan · Oleh. Tombol `+ Penyesuaian Baru`.
+**Daftar Penyesuaian:** Tanggal · Barang · Stok Sistem · Stok Fisik · Selisih · Alasan · Oleh. Tombol `Penyesuaian Baru`.
 
 **Form Penyesuaian (panel kanan atau dialog):**
 
@@ -465,12 +476,12 @@ Pengaturan alamat server juga dapat dibuka dari layar Masuk (tautan "Pengaturan 
 Swing: `JTable` + `AbstractTableModel` per data + renderer kustom.
 
 - Header abu muda, teks 13 px bold, rata sesuai isi kolom.
-- Klik header mengurutkan **lewat server** (`sort=kolom,asc|desc`), ikon ▲/▼ di header. Klik ketiga mengembalikan urutan bawaan.
+- Klik header mengurutkan **lewat server** (`sort=kolom,asc|desc`); nama kolom menampilkan keterangan urutan teks. Klik ketiga mengembalikan urutan bawaan.
 - Baris selang-seling tidak dipakai; cukup garis horizontal tipis.
 - Klik dua kali baris = aksi utama baris (Ubah atau Lihat).
-- Kolom Aksi: tombol teks kecil `Ubah` + tombol ikon `⋯` (renderer/editor tombol). Klik kanan baris membuka menu yang sama.
+- Kolom Aksi: tombol teks `Ubah` dan menu aksi berbentuk teks. Klik kanan baris membuka menu yang sama.
 - Teks panjang dipotong dengan "…" dan tooltip teks lengkap.
-- **Pagination (bawah):** `Menampilkan 21–40 dari 124 barang` · `◀ Sebelumnya` · `Halaman 2 dari 7` · `Berikutnya ▶` · `Tampilkan [20 ▾] per halaman` (10/20/50/100).
+- **Pagination (bawah):** `Menampilkan 21–40 dari 124 barang` · `Sebelumnya` · `Halaman 2 dari 7` · `Berikutnya` · `Tampilkan [20] per halaman` (10/20/50/100).
 - Seleksi baris tetap tidak hilang saat data dimuat ulang jika barisnya masih ada.
 
 ---
@@ -495,7 +506,6 @@ Swing: `JTable` + `AbstractTableModel` per data + renderer kustom.
 | Sekunder | Latar putih, garis `border`, teks `text-primary` | Batal, Reset, Ekspor CSV | Bebas |
 | Bahaya | Latar `#B42318`, teks putih | Nonaktifkan (di dialog), Pulihkan Data | 1 |
 | Teks | Tanpa latar, teks `primary` | Lihat semua, tautan di tabel | Bebas |
-| Ikon | 28×28, ikon saja + tooltip | ✕ hapus item, ⋯ menu baris | — |
 
 - Label tombol berupa kata kerja yang jelas: `Simpan Penjualan`, bukan `OK`/`Submit`.
 - Posisi: tombol utama **selalu paling kanan**, Batal di kirinya.
@@ -545,12 +555,12 @@ Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonakt
 
 ## 26. Komponen Badge Status Stok
 
-| Badge | Kondisi | Teks | Ikon |
+| Badge | Kondisi | Teks |
 |---|---|---|---|
-| Aman | `stok > stokMinimum` | "Aman" | ✓ |
-| Stok Rendah | `0 < stok <= stokMinimum` | "Stok Rendah" | ! |
-| Habis | `stok = 0` | "Habis" | ✕ |
-| Nonaktif | status `INACTIVE` | "Nonaktif" | — |
+| Aman | `stok > stokMinimum` | "Aman" |
+| Stok Rendah | `0 < stok <= stokMinimum` | "Stok Rendah" |
+| Habis | `stok = 0` | "Habis" |
+| Nonaktif | status `INACTIVE` | "Nonaktif" |
 
 - Bentuk: pil, tinggi 22 px, padding 8 px, teks 12 px bold, warna dari bagian 4.2.
 - Renderer tabel `StockBadgeRenderer` dipakai di semua tabel yang menampilkan stok.
@@ -562,7 +572,7 @@ Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonakt
 
 ```text
 ┌──────────────────────────┐
-│ ! Stok Rendah            │  ← label 13 px + ikon status
+│ Stok Rendah              │  ← label 13 px
 │ 9                        │  ← angka 26 px bold
 │ barang perlu dibeli      │  ← keterangan 12 px
 └──────────────────────────┘
@@ -579,7 +589,7 @@ Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonakt
 ## 28. Komponen Filter dan Pencarian
 
 ```text
-[🔍 Cari kode atau nama barang      ] [Kategori ▾] [Supplier ▾] [Status stok ▾] [Reset]
+[Cari kode atau nama barang      ] [Kategori ] [Supplier ] [Status stok ] [Reset]
 ```
 
 - Pencarian berjalan otomatis 400 ms setelah berhenti mengetik, atau saat Enter.
@@ -596,7 +606,7 @@ Tampil di area tabel, rata tengah, tanpa ilustrasi.
 
 | Kondisi | Judul | Keterangan | Aksi |
 |---|---|---|---|
-| Belum ada data | "Belum ada barang" | "Tambahkan barang pertama agar stok bisa dicatat." | `+ Tambah Barang` |
+| Belum ada data | "Belum ada barang" | "Tambahkan barang pertama agar stok bisa dicatat." | `Tambah Barang` |
 | Pencarian kosong | "Barang tidak ditemukan" | "Coba kata kunci lain atau hapus filter." | `Reset Filter` |
 | Daftar item transaksi kosong | "Belum ada barang di daftar" | "Pilih barang di atas lalu klik Tambah ke Daftar." | — |
 | Tidak ada stok rendah | "Semua stok aman" | "Tidak ada barang yang perlu dibeli saat ini." | — |
@@ -657,14 +667,14 @@ Data form **tidak pernah hilang** karena error. Pengguna cukup memperbaiki dan m
 ## 33. Alur Navigasi Pengguna
 
 ```text
-Masuk ──▶ Dashboard
-            ├─▶ Kartu Stok Rendah/Habis ─▶ Data Barang (terfilter) ─▶ Ubah / Sesuaikan stok
-            ├─▶ "Catat Pembelian" (barang perlu dibeli) ─▶ Pembelian Baru (item terisi)
-            ├─▶ Transaksi Terbaru ─▶ Detail transaksi
-            └─▶ Sidebar ─▶ halaman mana pun
-Data Barang ─▶ ⋯ ─▶ Mutasi Stok (terfilter barang) / Laporan Perubahan Harga (terfilter)
-Penjualan Baru / Pembelian Baru ─▶ Simpan ─▶ notifikasi ─▶ form kosong baru (siap transaksi berikutnya)
-Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
+Masuk ──  Dashboard
+            ├─  Kartu Stok Rendah/Habis ─  Data Barang (terfilter) ─  Ubah / Sesuaikan stok
+            ├─  "Catat Pembelian" (barang perlu dibeli) ─  Pembelian Baru (item terisi)
+            ├─  Transaksi Terbaru ─  Detail transaksi
+            └─  Sidebar ─  halaman mana pun
+Data Barang ─  Lainnya ─  Mutasi Stok (terfilter barang) / Laporan Perubahan Harga (terfilter)
+Penjualan Baru / Pembelian Baru ─  Simpan ─  notifikasi ─  form kosong baru (siap transaksi berikutnya)
+Sidebar Logout ─  konfirmasi ─  Masuk
 ```
 
 - Setiap halaman dapat dicapai maksimal **2 klik** dari mana pun.
@@ -676,7 +686,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 ## 34. Alur Pembelian
 
 ```text
-1. Sidebar ▸ Pembelian ▸ [+ Pembelian Baru]
+1. Sidebar ▸ Pembelian ▸ [Pembelian Baru]
 2. Pilih Supplier, periksa Tanggal
 3. Cari barang ▸ isi Jumlah ▸ periksa Harga Beli ▸ [Tambah ke Daftar]   (ulangi)
 4. Periksa daftar item dan Total Pembelian di bawah
@@ -693,7 +703,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 ## 35. Alur Penjualan
 
 ```text
-1. F2 atau Sidebar ▸ Penjualan ▸ [+ Penjualan Baru]
+1. F2 atau Sidebar ▸ Penjualan ▸ [Penjualan Baru]
 2. Periksa Tanggal
 3. Cari barang ▸ lihat "Stok tersedia" ▸ isi Jumlah ▸ periksa Harga Jual ▸ [Tambah ke Daftar]   (ulangi)
    └ Jumlah > stok ▸ sel merah + pesan, tombol Simpan tidak aktif
@@ -710,12 +720,12 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 ## 36. Aksesibilitas
 
-- Kontras teks minimal 4,5 : 1; teks besar dan ikon minimal 3 : 1.
-- Status tidak hanya dengan warna: selalu ada teks dan ikon.
+- Kontras teks minimal 4,5 : 1.
+- Status tidak hanya dengan warna: selalu memiliki label teks; antarmuka tanpa ikon dekoratif.
 - Semua fungsi dapat dijalankan dengan keyboard: Tab/Shift+Tab, Enter, Esc, Spasi, panah di tabel dan menu.
 - Indikator fokus jelas (garis biru 2 px dari FlatLaf).
 - Mnemonic label (`setDisplayedMnemonic`) untuk field utama, misalnya Alt+B untuk Barang.
-- Semua tombol ikon memiliki tooltip dan `AccessibleContext.setAccessibleName`.
+- Semua kontrol memiliki nama aksesibel; label tombol terlihat dan dapat dioperasikan dengan keyboard.
 - Target klik minimal 28×28 px.
 - Mendukung skala tampilan Windows 125% dan 150% tanpa teks terpotong.
 - Pesan memakai kalimat sederhana dan aktif.
@@ -737,13 +747,13 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 | Penyesuaian Stok | Adjustment, Opname (boleh di keterangan) |
 | Nonaktifkan / Aktifkan | Hapus, Delete, Archive |
 | Simpan / Batal | OK / Cancel, Submit |
-| Masuk / Keluar | Login / Logout |
+| Masuk / Logout | Login / Keluar |
 | Cadangkan Data / Pulihkan Data | Backup / Restore |
 | Supplier | Vendor, Pemasok (pilih satu: Supplier) |
 
 ### 37.2 Aturan
 
-1. Setiap halaman mewarisi `BasePagePanel`: header → filter → isi → footer.
+1. Setiap halaman mewarisi `BasePagePanel`: aksi opsional → filter → isi → footer. Judul halaman hanya berada di topbar.
 2. Tombol utama selalu kanan atas (halaman daftar) atau kanan bawah (form).
 3. Satu tombol utama per area.
 4. Format uang, tanggal, dan badge hanya dari `MoneyFormatter`, `DateFormatter`, `StockBadgeRenderer`.
@@ -759,69 +769,69 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 ### 38.1 Masuk
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│                                                              │
-│                 🔧 Inventaris Bengkel                         │
-│                 Masuk untuk melanjutkan                       │
-│                                                              │
-│        Nama Pengguna *  [admin                         ]     │
-│        Kata Sandi *     [••••••••                   👁]     │
-│                                                              │
-│        ⓘ Nama pengguna atau kata sandi salah                 │
-│                                                              │
-│                                   [        Masuk        ]    │
-│        Pengaturan server                                      │
-└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────┬────────────────────────────────┐
+│                              │                                │
+│       (foto inventaris)      │         ┌──────────────┐       │
+│       overlay sidebar 70%    │         │    [logo]    │       │
+│                              │         │    Masuk     │       │
+│  [logo] Inventaris Bengkel   │         │   Keterangan │       │
+│  Stok rapi, operasional      │         │              │       │
+│  lebih lancar.               │         │ Nama Pengguna│       │
+│                              │         │ [            ]       │
+│                              │         │ Kata Sandi   │       │
+│                              │         │ [••••••••     ]      │
+│                              │         │ [pesan error]        │
+│                              │         │ [    Masuk   ]       │
+│                              │         │ Pengaturan server    │
+└──────────────────────────────┴─────────┴──────────────┴───────┘
+
+Kartu login 400 × 500 px, padding 32 px, radius 12 px, bayangan sangat tipis, dan tepat di tengah panel kanan. Input dan tombol setinggi 40 px; label berada di atas field. Error tersembunyi sampai terjadi kegagalan. Enter dari field kata sandi mengirim login; selama request berlangsung input dikunci dan tombol bertuliskan "Memproses…".
 ```
 
 ### 38.2 Dashboard
 
 ```text
 ┌───────────────┬──────────────────────────────────────────────────────────────────────────┐
-│🔧 Inventaris  │ Dashboard                              Kamis, 10/12/2026  ● Terhubung  Admin ▾│
-│   Bengkel     │ Ringkasan stok dan transaksi                                               │
+│    [logo]      │ Dashboard                Kamis, 10/12/2026 Terhubung [avatar Admin]     │
+│                │ Ringkasan stok dan transaksi                                            │
 │───────────────├──────────────────────────────────────────────────────────────────────────┤
-│RINGKASAN      │ Periode: [Bulan ini ▾]  01/12/2026 – 31/12/2026                           │
-│▌▣ Dashboard   │                                                                           │
-│TRANSAKSI      │ ┌─────────────────────┐ ┌─────────────────────┐ ┌─────────────────────┐   │
-│ ↗ Penjualan   │ │▌▤ Jenis Barang      │ │▌! Stok Rendah       │ │▌✕ Stok Habis        │   │
-│ ↙ Pembelian   │ │ 124                 │ │ 9                   │ │ 2                   │   │
-│STOK           │ │ barang aktif        │ │ perlu dibeli        │ │ tidak bisa dijual   │   │
-│ ⇅ Mutasi Stok │ └─────────────────────┘ └─────────────────────┘ └─────────────────────┘   │
-│ ✎ Penyesuaian │ ┌─────────────────────┐ ┌─────────────────────┐ ┌─────────────────────┐   │
-│DATA MASTER    │ │▌↙ Total Pembelian   │ │▌↗ Total Penjualan   │ │▌✓ Estimasi Keuntungan│  │
-│ ▤ Data Barang │ │ Rp 8.450.000        │ │ Rp 11.200.000       │ │ Rp 2.310.000        │   │
-│ ◫ Kategori    │ │ 14 transaksi        │ │ 63 transaksi        │ │ periode ini         │   │
-│ ⌂ Supplier    │ └─────────────────────┘ └─────────────────────┘ └─────────────────────┘   │
-│LAPORAN        │                                                                           │
-│ ▥ Laporan     │ Barang yang Perlu Dibeli      Lihat semua │ Transaksi Terbaru              │
-│               │ ┌─────────────────────────────────────────┐ ┌───────────────────────────┐ │
-│               │ │Kode    Nama           Stok Min Status    │ │Jenis      No.      Total  │ │
-│               │ │OLI-001 Oli Motor 1L     0   5 [✕ Habis] ⊕│ │[Jual] PJ-…0042  270.000  │ │
-│               │ │BSI-003 Busi Standar     3   5 [! Rendah]⊕│ │[Beli] PB-…0015 1.250.000 │ │
-│               │ │KMP-010 Kampas Rem       2   4 [! Rendah]⊕│ │[Jual] PJ-…0041   85.000  │ │
-│               │ └─────────────────────────────────────────┘ └───────────────────────────┘ │
-│ [Keluar]      │  ⊕ = Catat Pembelian                                                      │
+│ RINGKASAN     │                                                                          │
+│ Dashboard     │                         Segera tersedia                                  │
+│ TRANSAKSI     │             Halaman Dashboard tersedia pada tahap fitur.                 │
+│ Penjualan     │                                                                          │
+│ Pembelian     │                                                                          │
+│ STOK          │                                                                          │
+│ Mutasi Stok   │                                                                          │
+│ Penyesuaian   │                                                                          │
+│ DATA MASTER   │                                                                          │
+│ Data Barang   │                                                                          │
+│ Kategori      │                                                                          │
+│ Supplier      │                                                                          │
+│ LAPORAN       │                                                                          │
+│ Laporan       │                                                                          │
+│ Logout        │                                                                          │
 └───────────────┴──────────────────────────────────────────────────────────────────────────┘
 ```
+
+Dashboard pada tahap pondasi menampilkan empty state tanpa ikon. Kartu statistik, tabel stok, dan transaksi terbaru pada bagian 11 menjadi rancangan untuk tahap implementasi Dashboard.
 
 ### 38.3 Data Barang
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-│ Data Barang                                                         [+ Tambah Barang]     │
+│ Data Barang                                                         [Tambah Barang]     │
 │ Kelola barang, harga, dan stok minimum                                                    │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ [🔍 Cari kode atau nama barang   ] [Kategori ▾] [Supplier ▾] [Status stok ▾] [Aktif ▾] [Reset]│
+│ [Cari kode atau nama barang     ] [Kategori] [Supplier] [Status stok] [Aktif] [Reset]       │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ Kode ▲  │ Nama Barang      │ Kategori │ Supplier     │ Harga Beli│ Harga Jual│ Stok    │Min│ Status      │ Aksi    │
+│ Kode     │ Nama Barang      │ Kategori │ Supplier     │ Harga Beli│ Harga Jual│ Stok    │Min│ Status      │ Aksi    │
 │─────────┼──────────────────┼──────────┼──────────────┼───────────┼───────────┼─────────┼───┼─────────────┼─────────│
-│ AKI-002 │ Aki Kering 5Ah   │ Aki      │ CV Maju Aki  │   210.000 │   265.000 │ 6 unit  │ 2 │ [✓ Aman]    │ Ubah  ⋯ │
-│ BSI-003 │ Busi Standar     │ Sparepart│ Toko Jaya    │    25.000 │    35.000 │ 3 pcs   │ 5 │ [! Stok Rendah]│ Ubah ⋯│
-│ OLI-001 │ Oli Motor 1L     │ Oli      │ CV Sumber Oli│    50.000 │    65.000 │ 0 botol │ 5 │ [✕ Habis]   │ Ubah  ⋯ │
-│ BAN-014 │ Ban Dalam 17     │ Ban      │ —            │    32.000 │    45.000 │ 10 pcs  │ 3 │ [✓ Aman]    │ Ubah  ⋯ │
+│ AKI-002 │ Aki Kering 5Ah   │ Aki      │ CV Maju Aki  │   210.000 │   265.000 │ 6 unit  │ 2 │ [Aman]       │ Ubah   │
+│ BSI-003 │ Busi Standar     │ Sparepart│ Toko Jaya    │    25.000 │    35.000 │ 3 pcs   │ 5 │ [Stok Rendah]│ Ubah   │
+│ OLI-001 │ Oli Motor 1L     │ Oli      │ CV Sumber Oli│    50.000 │    65.000 │ 0 botol │ 5 │ [Habis]      │ Ubah   │
+│ BAN-014 │ Ban Dalam 17     │ Ban      │ —            │    32.000 │    45.000 │ 10 pcs  │ 3 │ [Aman]       │ Ubah   │
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ Menampilkan 1–20 dari 124 barang   [◀ Sebelumnya] Halaman 1 dari 7 [Berikutnya ▶]  [20 ▾] per halaman │
+│ Menampilkan 1–20 dari 124 barang  [Sebelumnya] Halaman 1 dari 7 [Berikutnya]  [20] per halaman │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -832,14 +842,14 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ * wajib diisi                                       │
 │ Kode Barang *    [OLI-001          ] (terkunci)     │
 │ Nama Barang *    [Oli Motor 1L                    ] │
-│ Kategori *       [Oli                           ▾] │
-│ Satuan *         [botol                         ▾] │
+│ Kategori *       [Oli                           ] │
+│ Satuan *         [botol                         ] │
 │ Harga Beli *     Rp [                     50.000] │
 │ Harga Jual *     Rp [                     65.000] │
-│ Stok Minimum *   [  5 ▴▾]                          │
+│ Stok Minimum *   [  5 ]                          │
 │                  Peringatan muncul saat stok ≤ 5    │
 │ Stok saat ini    0 botol · Ubah lewat Penyesuaian   │
-│ ⓘ Perubahan harga akan tercatat di riwayat harga.   │
+│ Perubahan harga akan tercatat di riwayat harga.   │
 │                               [ Batal ] [ Simpan ]  │
 └─────────────────────────────────────────────────────┘
 ```
@@ -848,9 +858,9 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ Kategori Barang                          [+ Tambah Kategori] │
+│ Kategori Barang                          [Tambah Kategori] │
 ├──────────────────────────────────────────────────────────────┤
-│ [🔍 Cari kategori        ] [Aktif ▾]                          │
+│ [Cari kategori        ] [Aktif ]                          │
 ├──────────────────────────────────────────────────────────────┤
 │ Nama Kategori ▲          │ Status       │ Aksi               │
 │ Aki                      │ [Aktif]      │ Ubah  Nonaktifkan  │
@@ -866,14 +876,14 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ Supplier                                               [+ Tambah Supplier] │
+│ Supplier                                               [Tambah Supplier] │
 ├────────────────────────────────────────────────────────────────────────────┤
-│ [🔍 Cari nama atau telepon  ] [Aktif ▾]                                     │
+│ [Cari nama atau telepon  ] [Aktif ]                                     │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ Nama Supplier ▲  │ Telepon       │ Alamat                   │ Status │ Aksi   │
-│ CV Maju Aki      │ 0812-xxxx-1122│ Jl. Soekarno-Hatta No…   │[Aktif] │ Ubah ⋯ │
-│ CV Sumber Oli    │ 022-xxx-4455  │ Jl. Kopo No. 12, Band…   │[Aktif] │ Ubah ⋯ │
-│ Toko Jaya        │ 0813-xxxx-7788│ Pasar Ciroyom Blok B…    │[Aktif] │ Ubah ⋯ │
+│ CV Maju Aki      │ 0812-xxxx-1122│ Jl. Soekarno-Hatta No…   │[Aktif] │ Ubah · Nonaktifkan │
+│ CV Sumber Oli    │ 022-xxx-4455  │ Jl. Kopo No. 12, Band…   │[Aktif] │ Ubah · Nonaktifkan │
+│ Toko Jaya        │ 0813-xxxx-7788│ Pasar Ciroyom Blok B…    │[Aktif] │ Ubah · Nonaktifkan │
 ├────────────────────────────────────────────────────────────────────────────┤
 │ Menampilkan 1–3 dari 3 supplier                                            │
 └────────────────────────────────────────────────────────────────────────────┘
@@ -883,15 +893,15 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ Pembelian                                              [+ Pembelian Baru]  │
+│ Pembelian                                              [Pembelian Baru]  │
 ├────────────────────────────────────────────────────────────────────────────┤
-│ [Bulan ini ▾] [Supplier ▾] [🔍 Cari nomor transaksi  ]  [Reset]            │
+│ [Bulan ini ] [Supplier ] [Cari nomor transaksi  ]  [Reset]            │
 ├────────────────────────────────────────────────────────────────────────────┤
-│ No. Transaksi      │ Tanggal ▼        │ Supplier     │ Barang │ Total     │ Aksi │
+│ No. Transaksi      │ Tanggal (urut)        │ Supplier     │ Barang │ Total     │ Aksi │
 │ PB-20261210-000015 │ 10/12/2026 09:58 │ CV Sumber Oli│ 2      │ 1.250.000 │ Lihat│
 │ PB-20261203-000014 │ 03/12/2026 10:12 │ Toko Jaya    │ 5      │   980.000 │ Lihat│
 ├────────────────────────────────────────────────────────────────────────────┤
-│ Menampilkan 1–2 dari 14 pembelian     ◀  Halaman 1 dari 1  ▶     Total periode: Rp 8.450.000 │
+│ Menampilkan 1–2 dari 14 pembelian        Halaman 1 dari 1        Total periode: Rp 8.450.000 │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -902,26 +912,26 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ Pembelian Baru                                                    ← Kembali ke daftar │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ INFORMASI PEMBELIAN                                                                   │
-│ Supplier *  [CV Sumber Oli              ▾]   Tanggal *  [10/12/2026 📅]               │
+│ Supplier *  [CV Sumber Oli              ]   Tanggal *  [10/12/2026 ]               │
 │ No. Transaksi  Dibuat otomatis setelah disimpan                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ TAMBAH BARANG                                                                         │
-│ Barang [🔍 OLI-001 — Oli Motor 1L (0 botol) ▾]  Jumlah [ 20 ]  Harga Beli Rp[ 50.000] │
+│ Barang [OLI-001 — Oli Motor 1L (0 botol) ]  Jumlah [ 20 ]  Harga Beli Rp[ 50.000] │
 │                                                               [Tambah ke Daftar]      │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ DAFTAR BARANG                                                                         │
 │ No │ Kode    │ Nama Barang    │ Satuan │ Jumlah │ Harga Beli  │ Subtotal    │      │
-│ 1  │ OLI-001 │ Oli Motor 1L   │ botol  │   20   │ 50.000 ⓘ   │ 1.000.000   │  ✕   │
-│ 2  │ BSI-003 │ Busi Standar   │ pcs    │   10   │ 25.000      │   250.000   │  ✕   │
+│ 1  │ OLI-001 │ Oli Motor 1L   │ botol  │   20   │ 50.000 │ 1.000.000   │ Hapus │
+│ 2  │ BSI-003 │ Busi Standar   │ pcs    │   10   │ 25.000      │   250.000   │ Hapus │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │                                              Jumlah jenis barang          2          │
 │                                              TOTAL PEMBELIAN   Rp 1.250.000          │
 │                                              (perkiraan, dihitung ulang saat simpan) │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ [ Batal ]                                         [ Cetak ]  [ Simpan Pembelian ]    │
-│                                       (Cetak muncul setelah tersimpan, jika aktif)   │
+│ [ Batal ]                                                    [ Simpan Pembelian ]    │
+│                    Cetak nota tidak tersedia pada MVP                                │
 └──────────────────────────────────────────────────────────────────────────────────────┘
- ⓘ Harga terakhir Rp 48.000 · Perubahan akan tercatat di riwayat harga
+ Harga terakhir Rp 48.000 · Perubahan akan tercatat di riwayat harga
 ```
 
 ### 38.9 Penjualan Baru (master-detail)
@@ -931,17 +941,17 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ Penjualan Baru                                                    ← Kembali ke daftar │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ INFORMASI PENJUALAN                                                                   │
-│ Tanggal *  [10/12/2026 11:15 📅]        No. Transaksi  Dibuat otomatis                │
+│ Tanggal *  [10/12/2026 11:15 ]        No. Transaksi  Dibuat otomatis                │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ TAMBAH BARANG                                                                         │
-│ Barang [🔍 BSI-003 — Busi Standar ▾]  Stok tersedia: 3 pcs                            │
+│ Barang [BSI-003 — Busi Standar ]  Stok tersedia: 3 pcs                            │
 │ Jumlah [  4 ]  Harga Jual Rp [ 35.000]                        [Tambah ke Daftar]      │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ DAFTAR BARANG                                                                         │
 │ No │ Kode    │ Nama Barang    │ Stok Tersedia │ Jumlah │ Harga Jual │ Subtotal  │    │
-│ 1  │ AKI-002 │ Aki Kering 5Ah │ 6 unit        │   1    │ 265.000    │ 265.000   │ ✕  │
-│ 2  │ BSI-003 │ Busi Standar   │ 3 pcs         │ ▐ 4 ▌  │  35.000    │ 140.000   │ ✕  │
-│ ⚠ Stok Busi Standar hanya 3 pcs. Kurangi jumlah untuk melanjutkan.                   │
+│ 1  │ AKI-002 │ Aki Kering 5Ah │ 6 unit        │   1    │ 265.000    │ 265.000   │ Hapus │
+│ 2  │ BSI-003 │ Busi Standar   │ 3 pcs         │   4    │  35.000    │ 140.000   │ Hapus │
+│ Stok Busi Standar hanya 3 pcs. Kurangi jumlah untuk melanjutkan.                   │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │                                              TOTAL PENJUALAN      Rp 405.000          │
 │                                              Estimasi Modal       Rp 310.000          │
@@ -959,14 +969,14 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ Mutasi Stok                                                          [Ekspor CSV]    │
 │ Riwayat keluar-masuk setiap barang                                                    │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ [Bulan ini ▾] [Barang ▾] [Kategori ▾] [Jenis ▾]  [Reset]                              │
+│ [Bulan ini ] [Barang ] [Kategori ] [Jenis ]  [Reset]                              │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ Tanggal ▼        │ Nama Barang   │ Jenis       │ No. Transaksi      │ Masuk│Keluar│Sebelum│Sesudah│ Oleh │
+│ Tanggal (urut)        │ Nama Barang   │ Jenis       │ No. Transaksi      │ Masuk│Keluar│Sebelum│Sesudah│ Oleh │
 │ 10/12/2026 11:15 │ Aki Kering 5Ah│ Penjualan   │ PJ-20261210-000042 │      │  −1  │   6   │   5   │ admin│
 │ 10/12/2026 09:58 │ Oli Motor 1L  │ Pembelian   │ PB-20261210-000015 │ +20  │      │   0   │  20   │ admin│
 │ 09/12/2026 17:02 │ Busi Standar  │ Penyesuaian │ Stok opname rutin  │      │  −1  │   4   │   3   │ admin│
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ Menampilkan 1–20 dari 312 mutasi        ◀  Halaman 1 dari 16  ▶        [20 ▾]         │
+│ Menampilkan 1–20 dari 312 mutasi           Halaman 1 dari 16           [20 ]         │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -974,19 +984,19 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 ```text
 ┌──────────────────────────────────────────────────────────┬────────────────────────────────┐
-│ Penyesuaian Stok                  [+ Penyesuaian Baru]   │ PENYESUAIAN BARU               │
+│ Penyesuaian Stok                  [Penyesuaian Baru]   │ PENYESUAIAN BARU               │
 │ Samakan stok di aplikasi dengan hitungan fisik di rak    │                                │
 ├──────────────────────────────────────────────────────────┤ Barang *                       │
-│ [Bulan ini ▾] [Barang ▾]                                 │ [🔍 Busi Standar           ▾] │
+│ [Bulan ini ] [Barang ]                                 │ [Busi Standar           ] │
 ├──────────────────────────────────────────────────────────┤                                │
-│ Tanggal ▼   │ Barang       │ Sistem│ Fisik│ Selisih│ Alasan│ Stok di aplikasi   4 pcs       │
-│ 09/12 17:02 │ Busi Standar │   4   │  3   │  −1    │ Stok… │ Stok hasil hitung * [ 3 ▴▾]    │
+│ Tanggal (urut)   │ Barang       │ Sistem│ Fisik│ Selisih│ Alasan│ Stok di aplikasi   4 pcs       │
+│ 09/12 17:02 │ Busi Standar │   4   │  3   │  −1    │ Stok… │ Stok hasil hitung * [ 3 ]    │
 │ 02/12 16:40 │ Ban Dalam 17 │   9   │ 10   │  +1    │ Salah…│ Selisih            −1 (merah)  │
 │ 02/12 16:35 │ Oli Motor 1L │   5   │  5   │   0    │ Stok… │ Alasan *                       │
-│                                                          │ [Stok opname rutin         ▾] │
+│                                                          │ [Stok opname rutin         ] │
 │                                                          │ [Ada 1 busi retak, dibuang   ] │
 │                                                          │                                │
-│ Menampilkan 1–3 dari 3        ◀ 1 dari 1 ▶               │        [ Batal ] [ Simpan ]    │
+│ Menampilkan 1–3 dari 3          1 dari 1                 │        [ Batal ] [ Simpan ]    │
 └──────────────────────────────────────────────────────────┴────────────────────────────────┘
 ```
 
@@ -997,9 +1007,9 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ Laporan                                                                               │
 │ Evaluasi stok dan transaksi per periode                                               │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ [ Stok ] [ Pembelian ] [ Penjualan ] [▌Keuntungan▐] [ Perubahan Harga ]               │
+│ [ Stok ] [ Pembelian ] [ Penjualan ] [Keuntungan] [ Perubahan Harga ]               │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ Periode [Bulan ini ▾] 01/12/2026 – 31/12/2026  [Kategori ▾] [Barang ▾]  [Tampilkan]   │
+│ Periode [Bulan ini ] 01/12/2026 – 31/12/2026  [Kategori ] [Barang ]  [Tampilkan]   │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ ┌ Total Penjualan ┐ ┌ Total Modal ┐ ┌ Estimasi Keuntungan ┐                          │
 │ │ Rp 11.200.000   │ │ Rp 8.890.000│ │ Rp 2.310.000        │                          │
@@ -1008,7 +1018,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ 10/12/2026 │ PJ-20261210-000042 │   270.000 │   205.000 │     65.000                  │
 │ 10/12/2026 │ PJ-20261210-000041 │    85.000 │    60.000 │     25.000                  │
 ├──────────────────────────────────────────────────────────────────────────────────────┤
-│ Menampilkan 1–20 dari 63        ◀ 1 dari 4 ▶                         [Ekspor CSV]     │
+│ Menampilkan 1–20 dari 63          1 dari 4                           [Ekspor CSV]     │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -1018,7 +1028,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Pengaturan                                                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ [ Akun ] [ Koneksi Server ] [▌Cadangkan & Pulihkan Data▐]                    │
+│ [ Akun ] [ Koneksi Server ] [Cadangkan & Pulihkan Data]                    │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ CADANGKAN DATA                                                               │
 │ Simpan salinan seluruh data. Disarankan setiap hari kerja.                   │
@@ -1028,7 +1038,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 │ bengkel_inventory_20261209_170312.sql   2,4 MB   09/12/2026 17:03            │
 │──────────────────────────────────────────────────────────────────────────────│
 │ PULIHKAN DATA                                                                │
-│ ⚠ Data saat ini akan diganti dengan isi cadangan. Cadangan pengaman          │
+│ Data saat ini akan diganti dengan isi cadangan. Cadangan pengaman          │
 │   dibuat otomatis sebelum proses dimulai.                                    │
 │ Nama file cadangan [bengkel_inventory_20261209_170312.sql        ]           │
 │                                                         [ Pulihkan Data ]    │
@@ -1039,12 +1049,12 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 ```text
                                           ┌──────────────────────────────────────┐
-                                          │ ✓ Penjualan PJ-20261210-000042        │
-                                          │   tersimpan · Rp 270.000          ✕   │
+                                          │ Penjualan PJ-20261210-000042        │
+                                          │   tersimpan · Rp 270.000             │
                                           └──────────────────────────────────────┘
 
 ┌─ Penjualan belum tersimpan ─────────────────────────┐
-│ ✕ Stok Busi Standar tinggal 3 pcs.                   │
+│  Stok Busi Standar tinggal 3 pcs.                   │
 │   Jumlah di daftar sudah ditandai. Perbaiki lalu     │
 │   simpan kembali.                                    │
 │                                         [ Mengerti ] │
@@ -1062,7 +1072,7 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 **Visual**
 - [ ] Warna hanya dari token bagian 4; kontras teks ≥ 4,5 : 1.
-- [ ] Status stok tampil sebagai badge dengan teks + ikon, tidak hanya warna.
+- [ ] Status stok tampil sebagai badge berlabel teks, tidak hanya warna dan tanpa ikon.
 - [ ] Tipografi dan spacing mengikuti bagian 5–6.
 - [ ] Tidak ada ornamen yang tidak mendukung pekerjaan.
 
@@ -1085,5 +1095,5 @@ Topbar Akun ─▶ Keluar ─▶ konfirmasi ─▶ Masuk
 
 **Aksesibilitas**
 - [ ] Semua alur utama bisa dijalankan dengan keyboard saja.
-- [ ] Tombol ikon memiliki tooltip dan nama aksesibel.
+- [ ] Tombol aksi memiliki label yang jelas dan nama aksesibel.
 - [ ] Fokus awal dan tombol default dialog sudah ditetapkan.

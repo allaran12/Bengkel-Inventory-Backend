@@ -71,6 +71,8 @@ class FlywaySchemaIntegrationTest {
     void cleanCategoryTestData() {
         jdbcTemplate.update("DELETE FROM audit_logs WHERE entitas = 'categories'");
         jdbcTemplate.update("DELETE FROM categories");
+        jdbcTemplate.update("DELETE FROM audit_logs WHERE entitas = 'suppliers'");
+        jdbcTemplate.update("DELETE FROM suppliers");
     }
 
     @Test
@@ -149,6 +151,53 @@ class FlywaySchemaIntegrationTest {
     void categoriesRejectInvalidStatusFilterAsBadRequest() throws Exception {
         mockMvc.perform(get("/api/categories").header("Authorization", "Bearer " + loginAndGetToken())
                         .param("status", "UNKNOWN"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void suppliersCanBeCreatedSearchedListedAndDeactivated() throws Exception {
+        String token = loginAndGetToken();
+        String created = mockMvc.perform(post("/api/suppliers").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"namaSupplier\":\"CV Sumber Oli\",\"alamat\":\"Jl. Raya 1\",\"telepon\":\"0812345678\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.namaSupplier").value("CV Sumber Oli"))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andReturn().getResponse().getContentAsString();
+        Long supplierId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(created).path("data").path("id").asLong();
+
+        mockMvc.perform(get("/api/suppliers").header("Authorization", "Bearer " + token)
+                        .param("keyword", "081234").param("page", "0").param("size", "10")
+                        .param("sort", "telepon,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].namaSupplier").value("CV Sumber Oli"))
+                .andExpect(jsonPath("$.data.sort").value("telepon,desc"));
+
+        mockMvc.perform(put("/api/suppliers/{id}", supplierId).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"namaSupplier\":\"CV Sumber Oli\",\"alamat\":\"Jl. Raya 1\",\"telepon\":\"0812345678\",\"status\":\"INACTIVE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
+
+        mockMvc.perform(get("/api/suppliers").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(0));
+        mockMvc.perform(get("/api/suppliers").header("Authorization", "Bearer " + token).param("status", "ALL"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1));
+        assertTrue(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE entitas = 'suppliers' AND aksi = 'CREATE'", Integer.class) >= 1);
+        assertTrue(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE entitas = 'suppliers' AND aksi = 'STATUS_CHANGE'", Integer.class) >= 1);
+    }
+
+    @Test
+    void supplierNameIsRequiredAndSortMustBeWhitelisted() throws Exception {
+        String token = loginAndGetToken();
+        mockMvc.perform(post("/api/suppliers").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"namaSupplier\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        mockMvc.perform(get("/api/suppliers").header("Authorization", "Bearer " + token)
+                        .param("sort", "username,asc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
