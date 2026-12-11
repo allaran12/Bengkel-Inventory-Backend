@@ -149,4 +149,4 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 - CSV mengutip field dan mengamankan awalan formula spreadsheet. Tidak ada endpoint baru atau perubahan skema.
 - Perbaikan integrasi: hapus case Dashboard yang salah letak dan duplikat dari switch subjudul MainFrame.
 - Verifikasi terakhir: backend `mvnw clean verify` BUILD SUCCESS, 58 test terdeteksi (19 lulus, 39 integrasi dilewati karena Docker tidak tersedia), 0 gagal. Client `mvnw -f pom.xml clean verify` BUILD SUCCESS, 6 lulus, 0 gagal.
-- Status: kode laporan siap disinkronkan dan dipush ke repo backend `master` dan repo client `main`; tes integrasi yang dilewati perlu dijalankan pada lingkungan Docker aktif.
+- Dipush ke GitHub: backend `master`/`main` commit `cb80130`; client `main` commit `0bf5f6f`. Kedua worktree bersih dan mengikuti remote. Tes integrasi backend yang dilewati perlu dijalankan pada lingkungan Docker aktif.
