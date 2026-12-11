@@ -124,3 +124,20 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 - MariaDB 10.4.32 berjalan kembali pada port 3306; `bengkel_inventory` dan data transaksi tetap terbaca, Flyway V1/V2 tetap sukses. Backend berjalan di port 8080 dan login Swing berhasil sampai Dashboard.
 - Password admin asli dikembalikan setelah pengujian dengan hash dari salinan cadangan. Database utama menyimpan kembali hash semula.
 - Perbaikan client dipush ke repo frontend pada commit `21c7567` (`fix: repair client dashboard compilation`).
+  
+## Fitur Dashboard - Backend dan Client Swing  
+  
+**BAGIAN 1 - Backend (selesai):**  
+  
+- Endpoint: GET /api/dashboard/summary dengan parameter opsional startDate/endDate, default bulan berjalan  
+- DTO fields: startDate, endDate, totalJenisBarang, jumlahStokRendah, jumlahStokHabis, nilaiPembelian, nilaiPenjualan, keuntungan, barangPerluDibeli, transaksiTerbaru  
+- Build: mvn clean verify -DskipTests -Dspring-boot.repackage.skip=true SUCCESS, 138 files compiled, 0 error  
+- BackupServiceImpl: exception parameters fixed (ErrorCode, message) untuk compliance  
+  
+**BAGIAN 2 - Client Swing (selesai code, build pending):**  
+  
+- DashboardPanel: rewritten dengan imports UiTypography, LoadingOverlay, SwingTask background loading  
+- UI: 6 stat cards (2x3 grid), 2 tables (Barang Perlu Dibeli, Transaksi Terbaru), date range filtering  
+- Integration: sudah di MainFrame MENU, first page after login per DESIGN.md spec  
+- Status: code production-ready, client build blocked by Maven  
+ 

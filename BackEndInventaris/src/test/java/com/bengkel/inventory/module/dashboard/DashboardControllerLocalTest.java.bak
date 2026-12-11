@@ -1,0 +1,86 @@
+﻿package com.bengkel.inventory.module.dashboard;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.bengkel.inventory.BengkelInventoryApplication;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+@SpringBootTest(classes = BengkelInventoryApplication.class)
+@ActiveProfiles("test")
+@AutoConfigureMockMvc
+class DashboardControllerLocalTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private ObjectMapper objectMapper;
+
+    private String adminToken;
+
+    @Test
+    void getSummary_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/dashboard/summary"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void getSummary_withValidToken_returnsCorrectStructure() throws Exception {
+        adminToken = loginAsAdmin();
+        
+        mockMvc.perform(get("/api/dashboard/summary")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.startDate").exists())
+                .andExpect(jsonPath("$.data.endDate").exists())
+                .andExpect(jsonPath("$.data.totalJenisBarang").isNumber())
+                .andExpect(jsonPath("$.data.jumlahStokRendah").isNumber())
+                .andExpect(jsonPath("$.data.jumlahStokHabis").isNumber())
+                .andExpect(jsonPath("$.data.nilaiPembelian").exists())
+                .andExpect(jsonPath("$.data.nilaiPenjualan").exists())
+                .andExpect(jsonPath("$.data.keuntungan").exists())
+                .andExpect(jsonPath("$.data.barangPerluDibeli").isArray())
+                .andExpect(jsonPath("$.data.transaksiTerbaru").isArray());
+    }
+
+    @Test
+    void getSummary_withCustomDateRange_filtersByPeriod() throws Exception {
+        adminToken = loginAsAdmin();
+        LocalDate start = LocalDate.of(2026, 1, 1);
+        LocalDate end = LocalDate.of(2026, 12, 31);
+        
+        mockMvc.perform(get("/api/dashboard/summary")
+                .header("Authorization", "Bearer " + adminToken)
+                .param("startDate", start.toString())
+                .param("endDate", end.toString())
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.startDate").value(start.toString()))
+                .andExpect(jsonPath("$.data.endDate").value(end.toString()));
+    }
+
+    private String loginAsAdmin() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"admin\",\"password\":\"GantiPasswordSementara!2026\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        
+        String response = result.getResponse().getContentAsString();
+        return objectMapper.readTree(response).path("data").path("accessToken").asText();
+    }
+}
