@@ -35,8 +35,8 @@
 - **Nama tampilan:** "Inventaris Bengkel".
 - **Kesan:** rapi, tegas, dan bisa dipercaya, seperti papan kerja bengkel yang tertata.
 - **Bentuk:** sudut membulat (8–20 px) pada navigasi dan panel profil, garis tipis abu-abu, bayangan sangat tipis hanya pada dialog dan notifikasi.
-- **Ikon:** tidak memakai ikon dekoratif pada menu, tombol, status, maupun form. Logo dan avatar tetap memakai gambar bawaan aplikasi.
-- **Logo:** tampilkan hanya `images/logo.png` di tengah bagian atas sidebar, serta gunakan pada kartu login dan panel kiri login; ukuran mengikuti konteks. Jika gagal dibaca, tampilkan inisial "IB" di lingkaran warna primary.
+- **Ikon:** gunakan ikon outline SVG yang konsisten untuk navigasi dan aksi penting. Badge status tetap menampilkan label teks; ikon tidak menggantikan label.
+- **Logo:** tampilkan `images/logo.png` ukuran 36 px di header sidebar bersama nama aplikasi dan tagline; gunakan juga pada kartu login. Jika gagal dibaca, tampilkan inisial "IB" di lingkaran warna primary.
 - **Avatar:** gunakan gambar bawaan aplikasi `images/avatar.png` secara bulat. Tidak ada foto per pengguna karena tabel `users` tidak memiliki kolom foto. Jika aset tidak tersedia, tampilkan inisial username.
 - **Login:** pertahankan foto inventaris pada panel kiri dengan overlay warna `sidebar-bg` 70%; kartu login berada di tengah panel kanan.
 - **Look and Feel:** FlatLaf Light dengan tema kustom `BengkelLaf`.
@@ -151,7 +151,7 @@ Satuan dasar **8 px**.
 | Tinggi baris tabel | 44 px |
 | Tinggi header tabel | 34 px |
 | Lebar label form (kiri) | 140 px |
-| Lebar sidebar | 188 px |
+| Lebar sidebar | 220 px |
 | Tinggi topbar | 56 px |
 
 Layout Swing: `BorderLayout` untuk kerangka, `GridBagLayout` untuk form, `FlowLayout`/`BoxLayout` untuk baris tombol dan filter, `CardLayout` untuk pergantian halaman. Spacing memakai `EmptyBorder` dan `Box.createRigidArea`, tidak memakai posisi absolut (`null` layout).
@@ -192,7 +192,8 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
 ## 9. Struktur Sidebar
 
 ```text
-             [Logo]
+ [Logo] Inventaris Bengkel
+        Sistem Bengkel
  ─────────────────────
  RINGKASAN
    Dashboard
@@ -209,17 +210,16 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
  LAPORAN
    Laporan
  ─────────────────────
- Logout
+ v1.0
 ```
 
 - Penjualan diletakkan paling atas di Transaksi karena paling sering dipakai.
-- Sidebar memakai panel rounded, lebar 188 px dan teks navigasi 12 px tanpa ikon. Tiap item setinggi 46 px, margin horizontal 12 px, radius 10 px.
+- Sidebar memakai panel rounded, lebar 220 px dan teks navigasi 12 px dengan ikon outline SVG 18 px. Header memuat logo 36 px, "Inventaris Bengkel", dan "Sistem Bengkel". Tiap item setinggi 46 px, margin horizontal 12 px, radius 10 px.
 - Keadaan semua item seragam: normal transparan dengan teks redup; hover putih transparan 8% dengan teks putih; aktif berlatar `sidebar-active`, teks bold putih, dan indikator putih membulat 3 px di kiri.
 - Hover berubah selama 150 ms dengan animasi warna ringan. Fokus keyboard selalu terlihat; navigasi menggunakan satu `ButtonGroup`.
 - Judul grup 11 px, kapital, warna `#9FB3C8`, dan jarak atas 20 px; tidak bisa diklik.
 - Menu disembunyikan sesuai role. Role Operator (tahap lanjutan) hanya melihat Dashboard, Penjualan, dan Data Barang (lihat saja).
-- Tombol teks Logout ada di bagian bawah sidebar dan meminta konfirmasi; versi tidak ditampilkan.
-- Pengaturan hanya tersedia pada drawer profil dari kanan dan berisi placeholder "Segera tersedia". Tidak ada menu Pengaturan di sidebar.
+- Bagian bawah sidebar hanya menampilkan teks versi `v1.0`. Pengaturan dan Logout tersedia di panel profil dari kanan; Logout meminta konfirmasi.
 - Swing: `JPanel` + `BoxLayout.Y_AXIS`, setiap item adalah `JToggleButton` dalam satu `ButtonGroup`.
 
 ---
@@ -237,14 +237,16 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
 |---|---|
 | Kiri | Judul halaman (20 px bold) + subjudul satu kalimat (12 px, `text-secondary`) |
 | Tengah-kanan | Tanggal hari ini |
-| Status koneksi | Label `Terhubung` atau `Tidak terhubung` dengan warna status; tanpa simbol tambahan |
-| Profil | Avatar aplikasi bulat, username bold dan role di bawah. Klik chip membuka drawer profil animatif dari kanan. |
+| Status koneksi | Titik bulat 8 px dan label `Terhubung` hijau atau `Tidak terhubung` merah |
+| Profil | Chip putih membulat dengan avatar aplikasi 32 px, username bold, role title case di bawah, dan chevron. Hover abu muda. Klik chip membuka drawer profil dari kanan. |
 
-Drawer profil menyediakan Pengaturan untuk Admin. Klik di luar drawer, tombol Tutup, atau Escape menyembunyikannya. Logout tersedia sebagai tombol di bawah sidebar.
+Latar topbar sama dengan `bg-app`; tanpa garis bawah tebal atau bayangan.
+
+Drawer profil menyediakan Pengaturan untuk Admin dan tombol Keluar untuk semua role. Klik di luar drawer, tombol Tutup, atau Escape menyembunyikannya.
 
 Avatar profil memakai gambar bawaan aplikasi `images/avatar.png`, bukan foto per pengguna. Username diambil dari sesi login dan role ditampilkan di bawahnya. Jika gambar tidak dapat dimuat, gunakan inisial username.
 
-Logout selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi sudah disimpan."
+Pengaturan dan Logout berada di drawer profil. Logout selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi sudah disimpan."
 
 ---
 
@@ -252,30 +254,29 @@ Logout selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi suda
 
 Data berasal dari `GET /api/dashboard/summary`.
 
-**Baris 1 — Pemilih periode:** combo box `Bulan ini` dengan pilihan Hari ini, 7 hari terakhir, Bulan ini, Bulan lalu, dan Pilih tanggal.
+**Baris 1 — Pemilih periode:** segmented control bersambung `Hari ini`, `7 hari`, `Bulan ini` (default), dan `Pilih tanggal`; hanya satu pilihan aktif. Rentang tanggal ditampilkan kecil di sampingnya. Tombol muat ulang berupa ikon ghost dengan tooltip `Muat ulang` di kanan.
 
-**Baris 2–3 — Kartu statistik (3 kolom × 2 baris):**
+**Kartu statistik — grid 3 kolom × 2 baris, jarak 16 px:** kartu putih memakai RoundedPanel, radius 12 px, garis `#E3E8EE`, bayangan 2–3 lapis sangat tipis, padding 20 px. IconBadge 36 px berada di kiri atas; label 13 px, angka 26 px bold, keterangan 12 px. Warna berada pada IconBadge saja.
 
-| Kartu | Nilai | Warna aksen | Klik |
+| Kartu | Nilai | Warna IconBadge | Tujuan klik |
 |---|---|---|---|
-| Jenis Barang | `totalJenisBarang` | Biru | Buka Data Barang |
-| Stok Rendah | `jumlahStokRendah` | Kuning | Buka Data Barang, filter "Stok Rendah" |
-| Stok Habis | `jumlahStokHabis` | Merah | Buka Data Barang, filter "Habis" |
-| Total Pembelian | `nilaiPembelian` | Biru | Buka daftar Pembelian, periode sama |
-| Total Penjualan | `nilaiPenjualan` | Biru | Buka daftar Penjualan, periode sama |
-| Estimasi Keuntungan | `keuntungan` | Hijau | Buka Laporan → Keuntungan |
+| Jenis Barang | `totalJenisBarang` | Biru | Data Barang |
+| Stok Rendah | `jumlahStokRendah` | Kuning | Data Barang, stok rendah |
+| Stok Habis | `jumlahStokHabis` | Merah | Data Barang, stok habis |
+| Total Pembelian | `nilaiPembelian` | Biru | Pembelian |
+| Total Penjualan | `nilaiPenjualan` | Biru | Penjualan |
+| Estimasi Keuntungan | `keuntungan` | Hijau | Laporan |
 
-Kartu Stok Rendah dan Stok Habis bernilai 0 ditampilkan netral (abu-abu) dengan teks "Semua aman".
+Stok Rendah dan Stok Habis bernilai 0 memakai angka abu-abu dan keterangan `Semua aman`. Tooltip keuntungan menjelaskan bahwa nilai berasal dari harga jual dikurangi harga modal snapshot transaksi.
 
-**Baris 4 — Dua panel berdampingan (60% : 40%):**
+**Dua panel di bawah kartu — berdampingan 60% : 40%:** header berisi judul rata kiri dan tautan `Lihat semua` di kanan. Tinggi panel mengikuti isi, maksimal 10 baris; tabel kosong memakai EmptyStatePanel dengan tinggi sekitar 120 px.
 
-1. **Barang yang Perlu Dibeli** (`barangPerluDibeli`, maksimal 10): kolom Kode, Nama Barang, Stok, Min., Status. Tombol baris "Catat Pembelian" membuka form pembelian dengan barang tersebut sudah ditambahkan. Tautan "Lihat semua" → Data Barang filter Stok Rendah.
-2. **Transaksi Terbaru** (`transaksiTerbaru`, maksimal 10): Jenis (badge Penjualan/Pembelian), No. Transaksi, Tanggal, Total. Klik dua kali membuka detail.
+1. **Barang yang Perlu Dibeli:** kolom Kode, Nama Barang, Stok, Min., Status (badge), dan tombol `Catat Pembelian`. Tidak ada kolom kosong.
+2. **Transaksi Terbaru:** kolom Jenis (badge `Penjualan`/`Pembelian`), No. Transaksi, Tanggal `dd/MM/yyyy HH:mm`, dan Total.
 
-Label keuntungan selalu ditulis **"Estimasi Keuntungan"** dengan tooltip: "Harga jual dikurangi harga beli terakhir saat barang dijual."
+Tabel tidak memiliki border luar, latar header abu, atau garis vertikal. Header 12 px; baris 40 px dengan garis horizontal tipis dan hover abu muda. Angka uang dan stok rata kanan. Konten dashboard dapat digulir saat tidak muat.
 
 ---
-
 ## 12. Halaman Data Barang
 
 **Header:** "Data Barang" · tombol utama `Tambah Barang`.
@@ -475,7 +476,7 @@ Pengaturan alamat server juga dapat dibuka dari layar Masuk (tautan "Pengaturan 
 
 Swing: `JTable` + `AbstractTableModel` per data + renderer kustom.
 
-- Header abu muda, teks 13 px bold, rata sesuai isi kolom.
+- Header berlatar putih, teks 12 px `text-secondary`, rata sesuai isi kolom. Baris 40 px dengan padding sel horizontal 8 px; hanya garis horizontal tipis, tanpa border luar atau garis vertikal. Hover baris abu muda dan scrollbar tipis netral.
 - Klik header mengurutkan **lewat server** (`sort=kolom,asc|desc`); nama kolom menampilkan keterangan urutan teks. Klik ketiga mengembalikan urutan bawaan.
 - Baris selang-seling tidak dipakai; cukup garis horizontal tipis.
 - Klik dua kali baris = aksi utama baris (Ubah atau Lihat).
@@ -570,22 +571,13 @@ Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonakt
 
 ## 27. Komponen Kartu Statistik
 
-```text
-┌──────────────────────────┐
-│ Stok Rendah              │  ← label 13 px
-│ 9                        │  ← angka 26 px bold
-│ barang perlu dibeli      │  ← keterangan 12 px
-└──────────────────────────┘
-```
+Kartu memakai RoundedPanel putih, radius 12 px, garis `#E3E8EE`, dan bayangan sangat tipis 2–3 lapis. Grid dashboard terdiri dari 3 kolom × 2 baris dengan jarak 16 px dan padding kartu 20 px.
 
-- Latar putih, garis `border`, garis aksen kiri 4 px sesuai warna kartu.
-- Tinggi 104 px, lebar sepertiga baris.
-- Dapat diklik bila memiliki tujuan (kursor tangan + hover latar `#F8FAFC`).
-- Nilai uang disingkat hanya jika tidak muat: `Rp 11,2 jt`, dengan nilai lengkap di tooltip.
-- Saat memuat, angka diganti teks "…" abu-abu.
+IconBadge berukuran 36 px diletakkan di kiri atas kartu, dengan ikon outline 18 px. Label 13 px, angka 26 px bold, dan keterangan 12 px. Warna aksen hanya dipakai pada IconBadge. Kartu yang memiliki tujuan navigasi memakai kursor tangan dan hover `#F8FAFC`.
+
+Saat memuat, angka sementara diganti teks `…` abu-abu. Nilai stok rendah/habis nol ditampilkan abu-abu dengan keterangan `Semua aman`.
 
 ---
-
 ## 28. Komponen Filter dan Pencarian
 
 ```text
@@ -721,7 +713,7 @@ Sidebar Logout ─  konfirmasi ─  Masuk
 ## 36. Aksesibilitas
 
 - Kontras teks minimal 4,5 : 1.
-- Status tidak hanya dengan warna: selalu memiliki label teks; antarmuka tanpa ikon dekoratif.
+- Status tidak hanya dengan warna: selalu memiliki label teks; ikon outline hanya mendampingi kontrol dan navigasi.
 - Semua fungsi dapat dijalankan dengan keyboard: Tab/Shift+Tab, Enter, Esc, Spasi, panah di tabel dan menu.
 - Indikator fokus jelas (garis biru 2 px dari FlatLaf).
 - Mnemonic label (`setDisplayedMnemonic`) untuk field utama, misalnya Alt+B untuk Barang.
@@ -791,30 +783,27 @@ Kartu login 400 × 500 px, padding 32 px, radius 12 px, bayangan sangat tipis, d
 ### 38.2 Dashboard
 
 ```text
-┌───────────────┬──────────────────────────────────────────────────────────────────────────┐
-│    [logo]      │ Dashboard                Kamis, 10/12/2026 Terhubung [avatar Admin]     │
-│                │ Ringkasan stok dan transaksi                                            │
-│───────────────├──────────────────────────────────────────────────────────────────────────┤
-│ RINGKASAN     │                                                                          │
-│ Dashboard     │                         Segera tersedia                                  │
-│ TRANSAKSI     │             Halaman Dashboard tersedia pada tahap fitur.                 │
-│ Penjualan     │                                                                          │
-│ Pembelian     │                                                                          │
-│ STOK          │                                                                          │
-│ Mutasi Stok   │                                                                          │
-│ Penyesuaian   │                                                                          │
-│ DATA MASTER   │                                                                          │
-│ Data Barang   │                                                                          │
-│ Kategori      │                                                                          │
-│ Supplier      │                                                                          │
-│ LAPORAN       │                                                                          │
-│ Laporan       │                                                                          │
-│ Logout        │                                                                          │
-└───────────────┴──────────────────────────────────────────────────────────────────────────┘
++----------------------+--------------------------------------------------------------+
+| [logo] Inventaris    | Dashboard                tanggal  Terhubung  [avatar Admin v] |
+|        Sistem Bengkel| Ringkasan stok dan transaksi                                 |
+| RINGKASAN            | [Hari ini][7 hari][Bulan ini][Pilih tanggal] rentang  Muat ulang|
+|  Dashboard           | +------------------+ +------------------+ +------------------+ |
+| TRANSAKSI            | | Icon  Jenis Barang| | Icon  Stok Rendah| | Icon  Stok Habis | |
+|  Penjualan           | |        124        | |        9         | |        2         | |
+|  Pembelian           | +------------------+ +------------------+ +------------------+ |
+| STOK                 | +------------------+ +------------------+ +------------------+ |
+|  Mutasi Stok         | | Total Pembelian  | | Total Penjualan  | | Estimasi Untung  | |
+|  Penyesuaian Stok    | +------------------+ +------------------+ +------------------+ |
+| DATA MASTER          | +----------------------------------+ +------------------+ |
+|  Data Barang         | | Barang yang Perlu Dibeli         | | Transaksi Terbaru|
+|  Kategori            | | Kode Nama Stok Min Status Aksi  | | Jenis No Tgl Total|
+|  Supplier            | +----------------------------------+ +------------------+ |
+| LAPORAN              | v1.0                                                         |
+|  Laporan             |                                                              |
++----------------------+--------------------------------------------------------------+
 ```
 
-Dashboard pada tahap pondasi menampilkan empty state tanpa ikon. Kartu statistik, tabel stok, dan transaksi terbaru pada bagian 11 menjadi rancangan untuk tahap implementasi Dashboard.
-
+Dashboard aktif menampilkan ringkasan API, bukan empty state placeholder. Header berlatar sama dengan halaman. Kartu statistik putih memakai IconBadge; Logout dan Pengaturan ada di panel profil.
 ### 38.3 Data Barang
 
 ```text
@@ -1072,7 +1061,7 @@ Dashboard pada tahap pondasi menampilkan empty state tanpa ikon. Kartu statistik
 
 **Visual**
 - [ ] Warna hanya dari token bagian 4; kontras teks ≥ 4,5 : 1.
-- [ ] Status stok tampil sebagai badge berlabel teks, tidak hanya warna dan tanpa ikon.
+- [ ] Status stok tampil sebagai badge pil berlabel teks, tidak hanya warna; ikon boleh mendampingi status.
 - [ ] Tipografi dan spacing mengikuti bagian 5–6.
 - [ ] Tidak ada ornamen yang tidak mendukung pekerjaan.
 

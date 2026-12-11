@@ -10,6 +10,8 @@ Terakhir diperbarui: 12 Desember 2026
 - Pilihan periode kini berupa tombol rounded terpisah. Dialog rentang tanggal memakai dua date picker rounded dengan settings terpisah dan berdampingan.
 - Pemeriksaan visual setelah login mengonfirmasi Dashboard, ringkasan, transaksi, serta ikon SVG tampil; badge kecil, tombol periode rounded terpisah, dan dialog rentang tanggal menampilkan dua kotak date picker rounded berdampingan. `mvn verify` berhasil: 6 tes lulus, 0 gagal.
 - Perubahan client dipush ke `Bengkel-Inventory-Client` branch `main`, commit `534c580`.
+- Chip Profil/Admin di topbar kini memakai warna `bg-app` saat normal agar menyatu dengan header; hover tetap memakai tint lembut. Build package client berhasil.
+- Tombol periode memakai properti rounded FlatLaf native; style `arc` yang tidak didukung dihapus. Client direstart dengan build terbaru.
 
 
 
