@@ -94,6 +94,26 @@ public class StockAdjustmentServiceImpl implements StockAdjustmentService {
                 result.getTotalElements(), result.getTotalPages(), order.label());
     }
 
+    @Override
+    public String exportMovements(Long productId, Long categoryId, MovementType type, LocalDate startDate, LocalDate endDate) {
+        validatePeriod(startDate,endDate);
+        List<StockMovementResponse> rows=movementRepository.findAll(
+                StockMovementSpecifications.filter(productId,categoryId,type,start(startDate),endExclusive(endDate)),
+                Sort.by(Sort.Direction.DESC,"tanggal")).stream().map(mapper::toResponse).toList();
+        StringBuilder csv=new StringBuilder("tanggal,kodeBarang,namaBarang,tipe,sumberId,jumlah,masuk,keluar,stokSebelum,stokSesudah,username\r\n");
+        for(StockMovementResponse r:rows) csv.append(r.tanggal()).append(',').append(csv(r.kodeBarang())).append(',')
+                .append(csv(r.namaBarang())).append(',').append(r.tipe()).append(',').append(r.sumberId()==null?"":r.sumberId())
+                .append(',').append(r.jumlah()).append(',').append(r.masuk()).append(',').append(r.keluar()).append(',')
+                .append(r.stokSebelum()).append(',').append(r.stokSesudah()).append(',').append(csv(r.username())).append("\r\n");
+        return csv.toString();
+    }
+    private String csv(String value) {
+        String safe=value==null?"":value;
+        int first=0; while(first<safe.length()&&Character.isWhitespace(safe.charAt(first))) first++;
+        if (first<safe.length() && "=+-@".indexOf(safe.charAt(first)) >= 0) safe="'"+safe;
+        return '"'+safe.replace("\"","\"\"")+'"';
+    }
+
     private SortOrder validate(int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 100) throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Halaman tidak valid");
         String[] parts = (sort == null || sort.isBlank() ? "tanggal,desc" : sort).split(",", -1);

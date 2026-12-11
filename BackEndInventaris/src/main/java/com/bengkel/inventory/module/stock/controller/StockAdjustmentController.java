@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Min;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -50,14 +52,19 @@ public class StockAdjustmentController {
 
     @GetMapping("/api/stock-movements")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<PageResponse<StockMovementResponse>>> findMovements(
+    public ResponseEntity<?> findMovements(
             @RequestParam(required = false) @Min(1) Long productId,
             @RequestParam(required = false) @Min(1) Long categoryId,
             @RequestParam(name = "tipe", required = false) MovementType type,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(defaultValue = "tanggal,desc") String sort) {
+            @RequestParam(defaultValue = "tanggal,desc") String sort, @RequestParam(defaultValue = "json") String format) {
+        if ("csv".equalsIgnoreCase(format)) return ResponseEntity.ok().contentType(new MediaType("text","csv",java.nio.charset.StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"laporan-mutasi-stok.csv\"")
+                .body(service.exportMovements(productId,categoryId,type,startDate,endDate));
+        if (!"json".equalsIgnoreCase(format)) throw new com.bengkel.inventory.exception.BusinessException(
+                com.bengkel.inventory.exception.ErrorCode.VALIDATION_ERROR,"Format laporan tidak valid");
         return ResponseEntity.ok(ApiResponse.success("Data mutasi stok berhasil diambil",
                 service.findMovements(productId, categoryId, type, startDate, endDate, page, size, sort)));
     }

@@ -13,4 +13,5 @@ public interface StockAdjustmentService {
             int page, int size, String sort);
     PageResponse<StockMovementResponse> findMovements(Long productId, Long categoryId, MovementType type,
             LocalDate startDate, LocalDate endDate, int page, int size, String sort);
+    String exportMovements(Long productId, Long categoryId, MovementType type, LocalDate startDate, LocalDate endDate);
 }

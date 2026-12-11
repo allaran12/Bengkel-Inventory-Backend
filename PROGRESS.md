@@ -141,3 +141,12 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 - Integration: sudah di MainFrame MENU, first page after login per DESIGN.md spec  
 - Status: code production-ready, client build blocked by Maven  
  
+
+## Fitur Laporan — backend dan client Swing
+
+- Implementasi backend untuk `GET /api/reports/stock`, `purchases`, `sales`, `profit`, laporan perubahan harga pada `GET /api/price-histories`, serta ekspor CSV memakai endpoint yang diizinkan PRD/AGENTS. Query memakai parameter SQL, filter tanggal/barang/kategori/supplier/status stok, pagination, sorting whitelist, dan role ADMIN.
+- Client memiliki `ReportApi`, halaman Laporan bertab Stok/Pembelian/Penjualan/Keuntungan/Perubahan Harga dengan filter, tabel, pagination, sorting dan ekspor CSV; halaman Mutasi Stok juga menyediakan ekspor CSV.
+- CSV mengutip field dan mengamankan awalan formula spreadsheet. Tidak ada endpoint baru atau perubahan skema.
+- Perbaikan integrasi: hapus case Dashboard yang salah letak dan duplikat dari switch subjudul MainFrame.
+- Verifikasi terakhir: backend `mvnw clean verify` BUILD SUCCESS, 58 test terdeteksi (19 lulus, 39 integrasi dilewati karena Docker tidak tersedia), 0 gagal. Client `mvnw -f pom.xml clean verify` BUILD SUCCESS, 6 lulus, 0 gagal.
+- Status: kode laporan siap disinkronkan dan dipush ke repo backend `master` dan repo client `main`; tes integrasi yang dilewati perlu dijalankan pada lingkungan Docker aktif.
