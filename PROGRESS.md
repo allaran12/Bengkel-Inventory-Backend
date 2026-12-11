@@ -116,3 +116,11 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 
 
 - **Fitur Pembelian — client Swing:** selesai. Ditambahkan PurchaseApi/DTO, daftar pembelian dengan filter periode/supplier/nomor, sorting dan pagination, dialog detail, serta form master-detail yang menggabungkan barang sama, memberi info perubahan harga, menghitung perkiraan total, mengonfirmasi simpan, dan mempertahankan draft saat error/timeout. Menu Data Barang menyediakan aksi Catat Pembelian dengan produk awal; shortcut F3 membuka form baru. mvn verify client lulus (4 test, 0 gagal). Client dijalankan; inspeksi visual setelah login belum tersedia karena kontrol desktop tidak tersambung.
+
+## Perbaikan compile client dan database lokal
+
+- Perbaikan kompilasi dashboard Swing: hapus case `Dashboard` yang duplikat dari switch judul halaman dan sesuaikan panel dashboard ke kontrak `LoadingOverlay`, `ErrorStatePanel`, `UiTypography`, `SwingTask`, serta tipe konten `JScrollPane` yang tersedia. Build `mvn -DskipTests package` lulus.
+- MySQL/XAMPP macet saat startup karena `mysql.global_priv` korup dan `multi-master.info` berisi teks log sehingga dibaca sebagai metadata replikasi. Tabel privilege dipulihkan dari datadir cadangan XAMPP, metadata replikasi dibersihkan. Backup penuh sebelum pemulihan: `C:\xampp\mysql\data_inventory_backup_20261211` (432 file, 113,945,213 byte).
+- MariaDB 10.4.32 berjalan kembali pada port 3306; `bengkel_inventory` dan data transaksi tetap terbaca, Flyway V1/V2 tetap sukses. Backend berjalan di port 8080 dan login Swing berhasil sampai Dashboard.
+- Password admin asli dikembalikan setelah pengujian dengan hash dari salinan cadangan. Database utama menyimpan kembali hash semula.
+- Perbaikan client dipush ke repo frontend pada commit `21c7567` (`fix: repair client dashboard compilation`).
