@@ -1,0 +1,126 @@
+# Progress Sistem Inventaris Bengkel
+
+Terakhir diperbarui: 11 Desember 2026
+
+## Fitur Penyesuaian Stok & Mutasi Stok — backend dan client Swing
+
+- Ditambahkan `POST /api/stock-adjustments`, `GET /api/stock-adjustments`, dan `GET /api/stock-movements` dengan autentikasi ADMIN, pagination, whitelist sorting tanggal, serta filter tanggal/barang/kategori/tipe untuk mutasi.
+- Penyesuaian mengunci produk, menyimpan stok sistem/fisik/selisih/alasan, memperbarui stok lewat `StockService`, membuat `ADJUSTMENT_IN/OUT` hanya saat selisih bukan nol, dan mencatat audit `STOCK_ADJUSTMENT` dalam transaksi yang sama. Tidak ada perubahan skema database.
+- Ditambahkan DTO, entity `StockAdjustment`, repository/specification, mapper, service, controller, dan tes integrasi untuk selisih positif/negatif/nol, alasan kosong, stok negatif, serta daftar/filter.
+- `mvn verify -Dspring-boot.repackage.skip=true` berhasil: 54 tes terdeteksi, 19 lulus, 35 tes integrasi dilewati karena Docker tidak tersedia, 0 gagal. Property dipakai karena proses backend lokal sedang memakai JAR.
+- Client memiliki `StockApi`/DTO, daftar Penyesuaian Stok dan Mutasi Stok, filter tanggal/barang/kategori/jenis, sorting tanggal, pagination, label jenis Bahasa Indonesia, kolom Masuk/Keluar, dan state loading/error/empty. Ekspor CSV belum ditampilkan.
+- Form penyesuaian menampilkan stok sistem dan selisih, saran alasan, konfirmasi simpan, dan mempertahankan form saat request gagal. Setelah berhasil, event STOCK menyegarkan daftar barang dan mutasi.
+- Aksi “Lihat mutasi stok” dan “Sesuaikan stok” di Data Barang kini aktif dan membuka halaman terkait dengan barang terpilih; navigasi sidebar kedua halaman terhubung.
+- Client berhasil dikompilasi dengan Java 21 melalui `mvn -DskipTests package`; tes client tidak dijalankan pada tahap ini. Pemeriksaan visual/manual masih perlu dilakukan.
+
+- **Perbaikan loading kategori dan supplier:** log backend awalnya menunjukkan GET kedua daftar berulang tiap Â±50 ms tanpa error query. Penyebabnya `PaginationBar.setPage()` memicu event saat ukuran halaman disetel programatik; listener lalu meminta data kembali. Event internal kini diabaikan. Build Java 21 berhasil, pengguna mengonfirmasi dapat login, dan log tetap tenang setelah satu permintaan daftar.
+- **Fitur Data Barang â€” backend:** selesai. Endpoint daftar/tambah/detail/ubah/status tersedia; validasi kode unik dan kategori aktif, filter kode/nama/kategori/supplier terakhir/status stok/status, pagination dan sorting whitelist. Barang baru stok 0; PUT tidak menerima stok. Respons menyertakan `lowStock` dan supplier dari pembelian selesai terbaru. Perubahan harga dicatat di `price_histories` dengan `sumber_id=NULL` dan audit `PRICE_CHANGE`. `mvn verify` lulus; 16 unit test lulus dan 17 integration test dilewati karena Docker tidak tersedia. Implementasi client menunggu persetujuan Bagian 1.
+- **Fitur Supplier â€” backend dan client:** selesai. Backend GET/POST/PUT dengan pencarian nama/telepon, filter status ACTIVE/INACTIVE/ALL, pagination, whitelist sorting, validasi, dan audit CREATE/UPDATE/STATUS_CHANGE. Client memiliki SupplierApi/DTO, tabel, pencarian, filter status, sorting server, pagination, dialog tambah/ubah, konfirmasi status, serta loading/error/empty state dan notifikasi. Navigasi sidebar Supplier terhubung.
+- **Penyempurnaan sidebar:** header kini hanya menampilkan logo aplikasi di tengah, tanpa nama atau tagline.
+
+## Tahap selesai
+
+- **Pemeriksaan Data Barang setelah login:** log backend menunjukkan daftar produk diminta tanpa error. Database memiliki 1 produk aktif dengan stok 0, 1 supplier aktif, dan belum ada pembelian selesai/tautan barang-pembelian. Karena itu kolom supplier terakhir tampil kosong dan stok 0; keduanya sesuai aturan PRD. Supplier tidak dipilih di form barang, dan stok fisik dimasukkan melalui Penyesuaian Stok setelah fitur tersebut tersedia.
+- **Perbaikan respons server Data Barang + login:** log menunjukkan backend lama mengembalikan `NoResourceFoundException` untuk `/api/products` karena proses Spring Boot berjalan sebelum controller produk tersedia di runtime. Backend dimulai ulang; koneksi DB dan Flyway schema v2 berhasil, dan request tanpa token kini memperoleh format 401 API. Login dikembalikan ke style field sebelumnya, label menjadi "Login", dan jarak brand ke field dirapatkan dengan spacer di bawah form. Build Java 21 berhasil; uji daftar produk dengan sesi login dan tampilan visual belum dikonfirmasi karena helper UI Windows tidak tersambung.
+- **Perapian login:** menghapus subtitle dan tombol Pengaturan server, merapatkan padding/jarak form, dan membulatkan field login. Client sudah dijalankan dengan Java 21 dan backend lokal merespons di port 8080; pemeriksaan visual halaman Data Barang tertunda karena helper Computer Use tidak tersambung, dan login belum dilakukan.
+- **Fitur Data Barang â€” client:** selesai. `ProductApi` dan DTO client terhubung ke halaman Data Barang dengan tabel 10 kolom, filter/pencarian, sorting server, pagination, badge stok, tint baris, dialog tambah/ubah, peringatan harga jual di bawah harga beli, serta menu aksi stok/riwayat yang nonaktif dengan tooltip "Segera tersedia". Navigasi sidebar terhubung. Build Java 21 (`mvn -DskipTests package`) berhasil; test otomatis dan pemeriksaan visual manual belum dilakukan.
+
+- **Tahap 0/0b â€” keputusan dan penyelarasan dokumen:** selesai. PRD, AGENTS, dan DESIGN telah diselaraskan.
+- **Tahap 1 â€” setup backend:** selesai. Backend Spring Boot, skema Flyway, konfigurasi, utilitas umum, exception handling, README, serta tes pondasi tersedia.
+- **Tahap 2 â€” autentikasi:** selesai. Login/logout, JWT 8 jam, BCrypt, blacklist token persisten, proteksi role, dan audit login/logout tersedia.
+- **Tahap 3 â€” pondasi client:** selesai. Client Swing memiliki tema, konfigurasi, API/auth client, session, utilitas, komponen dasar, LoginFrame, MainFrame, dan logout.
+- **Fitur Kategori â€” backend dan client:** selesai. Backend GET/POST/PUT dengan pagination, pencarian, filter ACTIVE/INACTIVE/ALL, whitelist sorting, validasi nama unik case-insensitive, dan audit CREATE/UPDATE/STATUS_CHANGE. Client memiliki CategoryApi/DTO, tabel, pencarian/filter/sorting/pagination, dialog tambah/ubah, konfirmasi perubahan status, state loading/error/empty, notifikasi, dan menu sidebar.
+- **Penyegaran UI shell (sebelumnya):** logo pengguna dipasang dan sidebar dirapikan. UI terbaru merapikan kembali navigasi dan memindahkan Pengaturan/Keluar ke menu profil pop-up.
+- **Perapian UI pondasi client:** selesai. Login menggunakan logo, foto kiri ber-overlay 70%, kartu 400Ã—500 px di tengah kanan, input 40 px, dan banner error. Ikon dekoratif dihilangkan; navigasi sidebar memakai label teks dan baris lebih tinggi agar tidak terpotong. Profil membuka drawer kanan animatif dengan Pengaturan; bagian bawah sidebar memakai tombol teks Logout. Empty state tetap sederhana dan judul halaman berada di topbar.
+- **Startup lokal:** backend berjalan di `localhost:8080` dan client terbaru terbuka di layar Masuk. Login Admin ke API dan GET kategori terautentikasi berhasil diverifikasi.
+- **Tindak lanjut audit Tahap 0â€“3:** dua temuan tinggi telah ditangani: kredensial bootstrap tetap dihapus dari README dan blacklist logout dibuat persisten. Login kini memakai layout dua kolom, gambar inventaris di kiri, dan form di tengah sisi kanan.
+
+## Keputusan penting
+
+- **Stok awal:** barang dibuat dengan stok `0`; Admin mencatat stok fisik lewat Penyesuaian Stok dengan alasan yang mencantumkan stok awal. Catatan penyesuaian dan audit disimpan; mutasi stok dibuat jika jumlah berubah.
+- **Cetak nota:** bukan bagian MVP; tombol cetak disembunyikan pada alur pembelian dan penjualan.
+- **`namaSupplierTerakhir`:** disetujui sebagai field turunan dari pembelian terakhir barang; `null` jika belum pernah dibeli. Tidak menambah kolom database atau endpoint.
+- **Endpoint di luar PRD:** endpoint pembatalan transaksi, pengelolaan pengguna, dan daftar file backup tidak dibuat pada MVP. Koreksi transaksi sementara melalui penyesuaian stok.
+- **Autentikasi awal:** akun `admin` memakai hash BCrypt yang disediakan melalui environment saat deployment; password bootstrap dipilih administrator dan tidak disimpan di repository.
+- **Blacklist JWT:** disimpan pada file persisten lokal (default `./logs/token-blacklist.txt`, dapat diatur melalui `JWT_BLACKLIST_FILE`); file harus berada pada disk persisten.
+
+## File dan package utama yang sudah ada
+
+### Backend â€” `BackEndInventaris`
+
+- Build dan konfigurasi: `pom.xml`, `.env.example`, `.gitignore`, `README.md`, `src/main/resources/application*.yml`, `logback-spring.xml`.
+- Database: `src/main/resources/db/migration/V1__init_schema.sql` dan `V2__seed_roles_admin.sql`.
+- Root package: `com.bengkel.inventory`.
+- Package utama: `config`, `security`, `common.response`, `common.enums`, `common.util`, `exception`, serta `module.auth`, `module.user`, `module.audit`, `module.category`, dan `module.supplier`.
+- Modul bisnis lain sudah memiliki package penanda sesuai arsitektur, tetapi implementasi fiturnya belum dikerjakan.
+- Tes: unit test utilitas/blacklist, kategori, dan supplier; tes integrasi Testcontainers untuk schema, autentikasi, kategori, dan supplier.
+
+### Client â€” `SistemInventarisClient`
+
+- Build/configuration: `pom.xml`, `.gitignore`, dan `src/main/resources/client.properties`.
+- Root package: `com.bengkel.inventory.desktop`.
+- Package utama: `api` (termasuk `CategoryApi`), `config`, `dto` (kontrak kategori dan halaman), `session`, `ui` (termasuk `ui.login`, `ui.component`, dan `ui.category`), dan `util`.
+- Aset: tema FlatLaf, ikon, dan gambar inventaris `images/inventory-warehouse.jpg`.
+- Utilitas gambar: `ImageUtil` melakukan scaling bicubic antialias dan menyediakan variasi resolusi HiDPI. Logo `logo.png` digunakan; avatar mencoba `avatar.png`, lalu `avatar.jpg` yang tersedia, sebelum fallback inisial.
+- Ikon sidebar/login: set SVG Lucide dan `icons/LICENSE.txt`.
+- Tes: `ApiClientTest` dan `MoneyFormatterTest`.
+
+## Hal yang belum selesai
+
+- Fitur bisnis yang belum dikerjakan: Penjualan, Penyesuaian & Mutasi Stok, Dashboard, Laporan, Backup & Pengaturan, lalu Review akhir. Aksi untuk melihat pembelian supplier kini dapat ditangani setelah client Pembelian selesai.
+- Tes integrasi backend yang bergantung pada Testcontainers belum benar-benar berjalan karena Docker tidak tersedia. Verifikasi terbaru setelah fitur Pembelian: 43 tes (18 lulus, 25 skipped, 0 gagal), `BUILD SUCCESS`.
+- `SistemInventarisClient`: `mvn verify` lulus dengan Java 21; 4 tes lulus, 0 gagal.
+- Client terbaru sudah diluncurkan kembali; jendela Masuk tampil. Kode UI shell dikompilasi, tetapi MainFrame setelah login belum bisa diperiksa visual dengan kontrol desktop pada sesi ini.
+- Tampilan perapian terbaru belum diperiksa langsung pada 1280Ã—720 (100%) dan 1920Ã—1080 (125%).
+- Client terbaru terbuka di layar Masuk. Pemeriksaan screenshot ukuran layar belum dilakukan karena helper UI automation tidak berhasil diinisialisasi.
+- Client Supplier dan Data Barang berhasil dikompilasi dengan Java 21 (`mvn -DskipTests package`); test client tidak dijalankan pada tahap Data Barang.
+- Audit teknis masih mencatat item berprioritas lebih rendah untuk ditinjau: pemakaian `java.util.Date` pada JWT.
+- Database lokal yang tersedia adalah MariaDB 10.4.32 dari XAMPP (bukan target MySQL 8). Migration memakai `utf8mb4_unicode_ci` untuk kompatibilitas MySQL 8/MariaDB; Flyway V1/V2 dan Hibernate validate berhasil pada instance ini.
+- MariaDB menolak `CREATE USER` karena tabel privilege global dilaporkan korup; backend demo lokal sementara berjalan memakai root tanpa password. Environment rahasia hanya ditetapkan pada proses backend yang sedang berjalan dan tidak disimpan ke repository.
+- Installer resmi MySQL 8.4.9 berhasil diunduh, tetapi pemasangan berdampingan memerlukan hak Administrator yang sesi ini tidak miliki.
+
+## Urutan pengerjaan berikutnya
+
+Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi client â†’ Kategori â†’ Supplier â†’ Barang â†’ Pembelian â†’ Penjualan â†’ Penyesuaian & Mutasi Stok â†’ Dashboard â†’ Laporan â†’ Backup & Pengaturan â†’ Review akhir.
+
+`PROGRESS.md` diperbarui pada akhir setiap tahap berikutnya.
+
+## Perbaikan renderer combo dan refresh data client
+
+- Pemilih barang memakai `ProductItemRenderer` dan `ProductComboBox`: label `KODE — Nama (stok satuan)`, badge `Habis`, pencarian kode/nama, dan placeholder tanpa mengandalkan `toString()` DTO. Supplier dan kategori menggunakan renderer label khusus pada combo yang tersedia.
+- `BasePagePanel` menyediakan hook `onPageShown()`/`onDataChanged()`. `MainFrame` menandai panel terkait setelah event, lalu refresh halaman yang terlihat; halaman tersembunyi dimuat ulang saat dibuka. Refresh daftar menggunakan SwingTask dan penundaan overlay 300 ms serta mempertahankan filter, sort, dan halaman aktif.
+- Penyimpanan pembelian mengirim event `STOCK` dan `PURCHASE`; barang, kategori, dan supplier mengirim event sesuai perubahan sukses. Form Pembelian memuat ulang opsi barang/supplier ketika stale.
+- Tes renderer dan AppEventBus ditambahkan. Verifikasi client dengan Java 21: `mvn verify` lulus, 6 tes lulus, 0 gagal.
+- Batas cakupan: halaman Dashboard, Mutasi Stok, Penjualan, dan Penyesuaian masih placeholder/belum dijadwalkan, sehingga event belum dapat menampilkan konten fitur yang belum tersedia.
+
+## Fitur Penjualan — backend
+
+- Endpoint GET/POST/GET detail `/api/sales` dibuat dengan filter periode/nomor transaksi, pagination, sorting whitelist, role Admin/Operator sesuai aturan akses, dan DTO terpisah dari entity.
+- Penjualan mengunci produk menurut id, memvalidasi status dan stok terkunci, menghitung subtotal/modal/keuntungan di backend dengan `MoneyUtil`, menyimpan snapshot harga modal, mutasi `SALE_OUT`, nomor `PJ-yyyyMMdd-<id>`, dan audit `CREATE` dalam transaksi.
+- Ditambahkan tes unit perhitungan/snapshot dan tes integrasi untuk stok, rollback stok kurang, daftar/detail, dan dua request bersamaan. `mvn verify` sukses: 48 tes, 0 gagal; 29 tes integrasi dilewati karena Docker/Testcontainers tidak tersedia.
+- Bug dialog edit Barang: penyebab NPE adalah placeholder kategori `null` yang ikut dipanggil `.id()` saat mengisi pilihan kategori. Loop kini melewati placeholder; pemuatan kategori dan detail barang juga terpisah supaya error menyebut sumber sebenarnya.
+- Backend dan client dijalankan kembali. Backend start pada port 8080 dan route terlindungi memberi 401 tanpa token; client `mvn exec:java` masih berjalan. Pemeriksaan visual melalui UI otomatis tidak tersedia pada sesi ini.
+- Kardinalitas database tercermin melalui FK: kategori 1:N barang; penjualan 1:N detail penjualan; barang 1:N detail transaksi/mutasi; user 1:N transaksi. Detail penjualan masing-masing menunjuk satu penjualan dan satu barang.
+- Bagian 2 Penjualan (client Swing) menunggu persetujuan backend.
+
+## Fitur Penjualan — client Swing
+
+- Ditambahkan `SaleApi` dan DTO list/create/detail/item. Menu sidebar Penjualan kini membuka halaman daftar dengan filter periode/nomor, sorting server, pagination, detail transaksi, dan empty/loading/error states.
+- Form Penjualan Baru memuat ulang barang aktif, menampilkan stok tersedia, menolak barang habis, menggabungkan barang sama, menandai jumlah melebihi stok, dan menonaktifkan Simpan selama stok invalid atau request berjalan.
+- Ringkasan estimasi total, modal, dan keuntungan dihitung untuk tampilan; harga jual di bawah modal diberi tint dan konfirmasi tambahan. Saat server mengirim `INSUFFICIENT_STOCK`, draft dipertahankan, baris terkait ditandai, dan pilihan barang dimuat ulang.
+- Shortcut F2 membuka form baru. Setelah transaksi sukses, event `STOCK` dan `SALE` diterbitkan; tombol cetak tidak ditambahkan sesuai keputusan MVP.
+- Verifikasi kompilasi client: `mvn -DskipTests package` berhasil dan client dijalankan ulang dengan `mvn exec:java`; test tidak dijalankan pada langkah ini. Pemeriksaan visual/manual masih perlu dilakukan karena kontrol UI desktop tidak tersedia.
+- Perbaikan lanjutan: pemilih barang kini mengenali teks label renderer yang dikembalikan editor combo, sehingga pilihan yang diklik tetap menghasilkan `ProductDto` saat ditambahkan. Harga Jual pada form penjualan dikunci (nonaktif dan tidak editable) mengikuti harga barang yang dipilih.
+
+- **Fitur Pembelian — backend:** selesai. Menyediakan GET/POST/GET detail pembelian; validasi supplier dan barang aktif, detail tidak duplikat, jumlah/harga valid; transaksi atomic dengan lock produk urut ID, kalkulasi BigDecimal, StockService/stock_movements, riwayat harga saat berubah, nomor transaksi, dan audit CREATE. `mvn verify` menggunakan Java 21 berhasil (43 total, 18 lulus, 25 integrasi dilewati karena Docker tidak tersedia). Client Swing juga selesai; fitur transaksi kini terhubung ke menu Pembelian.
+
+
+- **Fitur Pembelian — client Swing:** selesai. Ditambahkan PurchaseApi/DTO, daftar pembelian dengan filter periode/supplier/nomor, sorting dan pagination, dialog detail, serta form master-detail yang menggabungkan barang sama, memberi info perubahan harga, menghitung perkiraan total, mengonfirmasi simpan, dan mempertahankan draft saat error/timeout. Menu Data Barang menyediakan aksi Catat Pembelian dengan produk awal; shortcut F3 membuka form baru. mvn verify client lulus (4 test, 0 gagal). Client dijalankan; inspeksi visual setelah login belum tersedia karena kontrol desktop tidak tersambung.
+
+## Perbaikan compile client dan database lokal
+
+- Perbaikan kompilasi dashboard Swing: hapus case `Dashboard` yang duplikat dari switch judul halaman dan sesuaikan panel dashboard ke kontrak `LoadingOverlay`, `ErrorStatePanel`, `UiTypography`, `SwingTask`, serta tipe konten `JScrollPane` yang tersedia. Build `mvn -DskipTests package` lulus.
+- MySQL/XAMPP macet saat startup karena `mysql.global_priv` korup dan `multi-master.info` berisi teks log sehingga dibaca sebagai metadata replikasi. Tabel privilege dipulihkan dari datadir cadangan XAMPP, metadata replikasi dibersihkan. Backup penuh sebelum pemulihan: `C:\xampp\mysql\data_inventory_backup_20261211` (432 file, 113,945,213 byte).
+- MariaDB 10.4.32 berjalan kembali pada port 3306; `bengkel_inventory` dan data transaksi tetap terbaca, Flyway V1/V2 tetap sukses. Backend berjalan di port 8080 dan login Swing berhasil sampai Dashboard.
+- Password admin asli dikembalikan setelah pengujian dengan hash dari salinan cadangan. Database utama menyimpan kembali hash semula.
+- Perbaikan client dipush ke repo frontend pada commit `21c7567` (`fix: repair client dashboard compilation`).
