@@ -1,6 +1,34 @@
 # Progress Sistem Inventaris Bengkel
 
-Terakhir diperbarui: 11 Desember 2026
+Terakhir diperbarui: 12 Desember 2026
+
+## Bugfix dashboard kosong, ikon, dan kontrol tanggal
+
+- DashboardPanel mempertahankan layout BasePagePanel sehingga area filter dan konten terpasang; konten dipasang kembali setelah pemuatan berhasil bila sebelumnya menampilkan error.
+- Path resource FlatSVGIcon diperbaiki tanpa awalan `/`; ikon navigasi, badge, dan refresh kini termuat.
+- IconBadge dashboard diperkecil menjadi 28 px dengan ikon 16 px; padding kartu 16 px, tinggi 140 px, dan isi kartu diratakan ke kiri.
+- Pilihan periode kini berupa tombol rounded terpisah. Dialog rentang tanggal memakai dua date picker rounded dengan settings terpisah dan berdampingan.
+- Pemeriksaan visual setelah login mengonfirmasi Dashboard, ringkasan, transaksi, serta ikon SVG tampil; badge kecil, tombol periode rounded terpisah, dan dialog rentang tanggal menampilkan dua kotak date picker rounded berdampingan. `mvn verify` berhasil: 6 tes lulus, 0 gagal.
+- Perubahan client dipush ke `Bengkel-Inventory-Client` branch `main`, commit `534c580`.
+
+
+
+## Perapian UI Java Swing — shell, dashboard, dan tabel
+
+- SistemInventarisClient kini memakai RoundedPanel, IconBadge, SegmentedControl, Badge, BadgeCellRenderer, dan TableStyle reusable; gaya tabel diterapkan pada Data Barang, Kategori, Supplier, Pembelian, Penjualan, Mutasi, Penyesuaian, dan Laporan.
+- Sidebar menampilkan ikon SVG outline dan brand, footer hanya `v1.0`; Pengaturan dan Keluar tersedia dari drawer profil. Topbar menyatu dengan warna halaman, menampilkan indikator koneksi dinamis, role title case, dan chip profil.
+- Dashboard menggunakan filter periode, enam kartu putih ber-IconBadge, navigasi kartu, panel stok rendah/transaksi berdampingan, badge status/jenis, tombol Catat Pembelian, dan refresh melalui SwingTask.
+- DESIGN.md bagian 9, 10, 11, 27, serta wireframe 38.2 diperbarui. Tidak ada perubahan backend atau endpoint.
+- `mvn verify` pada SistemInventarisClient berhasil: 6 tes lulus, 0 gagal.
+- Pemeriksaan visual langsung pada 1280×720 dan 1920×1080 (125%) masih menunggu login pengguna; client perlu dibuka dan dicek di dua ukuran tersebut.
+## Perapian UI client — shell, dashboard, dan komponen reusable
+
+- `SistemInventarisClient` memakai komponen reusable `RoundedPanel`, `IconBadge`, `SegmentedControl`, `Badge`, `IconUtil`, dan `TableStyle`. Ikon menu menggunakan SVG melalui `FlatSVGIcon` yang sudah tersedia di FlatLaf Extras.
+- Topbar kini memakai latar halaman, status koneksi bertitik dengan warna, role title case, avatar/chip profil; drawer kanan memuat Pengaturan dan Keluar; Pengaturan masih placeholder. Sidebar memakai ikon outline, logo 36 px beserta nama/tagline, tanpa Logout/Pengaturan, dan footer `v1.0`.
+- Dashboard menampilkan filter periode, refresh, enam kartu statistik putih dengan IconBadge, navigasi kartu, panel stok rendah dan transaksi terbaru berdampingan, badge status/jenis, serta aksi Catat Pembelian. Refresh tetap memakai SwingTask dan status koneksi diperbarui dari hasil request dashboard.
+- Gaya tabel bersama diterapkan saat BasePagePanel menerima konten: tinggi baris 40 px, header konsisten, garis horizontal, pilihan, dan hover lembut. Tidak ada perubahan backend atau endpoint.
+- DESIGN.md bagian 9, 10, 11, 27, dan wireframe 38.2 diselaraskan. `mvn clean verify` client lulus: 6 tes, 0 gagal.
+- Pemeriksaan visual manual pada 1280×720 dan 1920×1080 (125%) masih perlu dilakukan.
 
 ## Fitur Penyesuaian Stok & Mutasi Stok — backend dan client Swing
 
