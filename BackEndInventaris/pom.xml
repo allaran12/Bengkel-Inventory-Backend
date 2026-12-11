@@ -17,7 +17,7 @@
     <description>Backend Sistem Inventaris Bengkel</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>17</java.version>
         <testcontainers.version>1.21.3</testcontainers.version>
         <jjwt.version>0.12.6</jjwt.version>
     </properties>

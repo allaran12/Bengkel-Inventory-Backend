@@ -66,8 +66,9 @@ class SaleServiceImplTest {
         assertEquals(new BigDecimal("280.00"), response.total());
         assertEquals(new BigDecimal("200.00"), response.totalModal());
         assertEquals(new BigDecimal("80.00"), response.totalKeuntungan());
-        assertEquals(new BigDecimal("100.00"), response.details().getFirst().hargaModal());
+        assertEquals(new BigDecimal("100.00"), response.details().get(0).hargaModal());
         verify(stockService).decrease(7L, 2, MovementType.SALE_OUT, 42L);
         verify(auditLogService).record(AuditAction.CREATE, "sales", 42L, "PJ-20261211-000042");
     }
 }
+
