@@ -55,7 +55,7 @@ Build dan verifikasi dari terminal:
 mvnw.cmd verify
 ```
 
-Test integrasi memakai Testcontainers dan membutuhkan Docker yang aktif. Pada tahap setup ini belum ada endpoint bisnis.
+Tes integrasi memakai Testcontainers dan membutuhkan Docker yang aktif. Atur juga `MYSQLDUMP_PATH` dan `MYSQL_PATH` sebelum menjalankan `verify` agar tes cadangan dan pemulihan dengan executable sungguhan ikut berjalan.
 
 ## Contoh autentikasi
 
@@ -75,3 +75,23 @@ curl -X POST http://localhost:8080/api/auth/logout \
 ```
 
 Logout menambahkan ID token ke file blacklist lokal sampai token kedaluwarsa; token itu akan menerima 401 pada request berikutnya dan tetap ditolak setelah backend restart. Simpan file ini pada disk persisten dan batasi aksesnya ke akun service backend.
+
+## Cadangan dan pemulihan database
+
+Isi `MYSQLDUMP_PATH` dan `MYSQL_PATH` dengan executable yang sesuai dengan server database. Di Windows dengan XAMPP, contohnya `C:\xampp\mysql\bin\mysqldump.exe` dan `C:\xampp\mysql\bin\mysql.exe`. Gunakan `DB_URL` yang menunjuk satu host dan satu database. Akun database memerlukan akses untuk membaca tabel, trigger, dan routine saat pencadangan serta membuat ulang objek dan mengisi data saat pemulihan.
+
+Gunakan `BACKUP_DIR` di luar repositori. Batasi akses tulisnya ke akun backend dan administrator server karena file SQL memuat seluruh data aplikasi. Simpan cadangan dari database dan versi skema yang sama. Minta pengguna lain menghentikan transaksi selama pemulihan. Uji pemulihan di database terpisah terlebih dahulu.
+
+Dengan token Admin di `TOKEN`, buat cadangan lalu gunakan `data.filename` dari respons sebagai nama file pemulihan.
+
+```bash
+curl -X POST http://localhost:8080/api/backups \
+  -H "Authorization: Bearer $TOKEN"
+
+curl -X POST http://localhost:8080/api/backups/restore \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"filename":"bengkel_inventory_20261212_080000.sql"}'
+```
+
+Pemulihan membuat cadangan pengaman sebelum mengimpor SQL. MySQL dapat menerapkan sebagian perubahan jika impor gagal karena perubahan skema tidak bisa dibatalkan sebagai satu transaksi. Jika itu terjadi, periksa log dan gunakan nama cadangan pengaman dari pesan error.

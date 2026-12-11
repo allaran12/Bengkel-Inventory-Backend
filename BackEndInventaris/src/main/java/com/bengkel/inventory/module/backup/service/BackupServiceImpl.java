@@ -1,0 +1,164 @@
+package com.bengkel.inventory.module.backup.service;
+
+import com.bengkel.inventory.common.enums.AuditAction;
+import com.bengkel.inventory.config.AppProperties;
+import com.bengkel.inventory.exception.BusinessException;
+import com.bengkel.inventory.exception.ErrorCode;
+import com.bengkel.inventory.exception.ResourceNotFoundException;
+import com.bengkel.inventory.module.audit.service.AuditLogService;
+import com.bengkel.inventory.module.backup.dto.BackupResponse;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@Slf4j
+public class BackupServiceImpl implements BackupService {
+    private static final Pattern FILENAME = Pattern.compile("bengkel_inventory_[0-9]{8}_[0-9]{6}\\.sql");
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss");
+    private static final ZoneId JAKARTA = ZoneId.of("Asia/Jakarta");
+
+    private final ReentrantLock operation = new ReentrantLock();
+    private final Path directory;
+    private final MysqlBackupProcess mysql;
+    private final AuditLogService auditLog;
+
+    BackupServiceImpl(AppProperties properties, MysqlBackupProcess mysql, AuditLogService auditLog) {
+        this.directory = Path.of(properties.backup().directory()).toAbsolutePath().normalize();
+        this.mysql = mysql;
+        this.auditLog = auditLog;
+    }
+
+    @Override
+    public BackupResponse createBackup() {
+        startOperation();
+        try {
+            BackupResponse backup = createBackupFile();
+            record(AuditAction.BACKUP, "Cadangan dibuat: " + backup.filename());
+            return backup;
+        } finally {
+            operation.unlock();
+        }
+    }
+
+    @Override
+    public BackupResponse restore(String filename) {
+        if (filename == null || !FILENAME.matcher(filename).matches()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Nama file cadangan tidak valid");
+        }
+        startOperation();
+        try {
+            Path source = directory.resolve(filename);
+            if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
+                throw new ResourceNotFoundException("File cadangan tidak ditemukan");
+            }
+            BackupResponse selected = readBackup(source);
+            if (selected.sizeBytes() == 0) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "File cadangan kosong");
+            }
+            BackupResponse safety = createBackupFile();
+            String safetyMessage = "Cadangan pengaman dibuat sebelum pemulihan: " + safety.filename();
+            try {
+                mysql.restore(source);
+            } catch (IOException | InterruptedException exception) {
+                log.info("BACKUP {}", safetyMessage);
+                tryRecord(AuditAction.BACKUP, safetyMessage);
+                String message = "Pemulihan gagal. Cadangan pengaman: " + safety.filename();
+                throw processFailure(AuditAction.RESTORE, message, exception);
+            }
+            // The import replaces audit_logs too, so record both events after it finishes.
+            record(AuditAction.BACKUP, safetyMessage);
+            record(AuditAction.RESTORE, "Pemulihan berhasil dari " + filename + ", cadangan pengaman " + safety.filename());
+            return selected;
+        } finally {
+            operation.unlock();
+        }
+    }
+
+    private void startOperation() {
+        if (!operation.tryLock()) {
+            throw new BusinessException(ErrorCode.CONCURRENT_UPDATE, "Cadangan atau pemulihan sedang berlangsung");
+        }
+    }
+
+    private BackupResponse createBackupFile() {
+        try {
+            return writeBackup();
+        } catch (IOException | InterruptedException exception) {
+            throw processFailure(AuditAction.BACKUP, "Cadangan tidak berhasil dibuat", exception);
+        }
+    }
+
+    private BackupResponse writeBackup() throws IOException, InterruptedException {
+        Files.createDirectories(directory);
+        Path partial = Files.createTempFile(directory, ".inventory-", ".partial");
+        try {
+            mysql.dump(partial);
+            long size = Files.size(partial);
+            if (size == 0) {
+                throw new IOException("Hasil cadangan kosong");
+            }
+            Instant createdAt = Files.getLastModifiedTime(partial).toInstant();
+            LocalDateTime stamp = LocalDateTime.ofInstant(createdAt, JAKARTA);
+            Path target = directory.resolve("bengkel_inventory_" + STAMP.format(stamp) + ".sql");
+            while (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                stamp = stamp.plusSeconds(1);
+                target = directory.resolve("bengkel_inventory_" + STAMP.format(stamp) + ".sql");
+            }
+            Files.move(partial, target);
+            return new BackupResponse(target.getFileName().toString(), size, createdAt);
+        } finally {
+            Files.deleteIfExists(partial);
+        }
+    }
+
+    private BackupResponse readBackup(Path source) {
+        try {
+            var attributes = Files.readAttributes(source, BasicFileAttributes.class,
+                    LinkOption.NOFOLLOW_LINKS);
+            if (!attributes.isRegularFile()) {
+                throw new ResourceNotFoundException("File cadangan tidak ditemukan");
+            }
+            return new BackupResponse(source.getFileName().toString(), attributes.size(),
+                    attributes.lastModifiedTime().toInstant());
+        } catch (IOException exception) {
+            throw processFailure(AuditAction.RESTORE, "File cadangan tidak dapat dibaca", exception);
+        }
+    }
+
+    private void record(AuditAction action, String message) {
+        log.info("{} {}", action, message);
+        if (!tryRecord(action, message)) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, message + ". Catatan audit gagal disimpan.");
+        }
+    }
+
+    private boolean tryRecord(AuditAction action, String message) {
+        try {
+            auditLog.record(action, "backups", null, message);
+            return true;
+        } catch (RuntimeException exception) {
+            log.error("Audit {} gagal disimpan", action);
+            return false;
+        }
+    }
+
+    private BusinessException processFailure(AuditAction action, String message, Exception exception) {
+        log.warn("{} gagal: {} ({})", action, message, exception.getMessage());
+        tryRecord(action, message);
+        if (exception instanceof InterruptedException) {
+            Thread.currentThread().interrupt();
+        }
+        return new BusinessException(ErrorCode.INTERNAL_ERROR, message);
+    }
+}

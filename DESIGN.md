@@ -219,7 +219,7 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
 - Hover berubah selama 150 ms dengan animasi warna ringan. Fokus keyboard selalu terlihat; navigasi menggunakan satu `ButtonGroup`.
 - Judul grup 11 px, kapital, warna `#9FB3C8`, dan jarak atas 20 px; tidak bisa diklik.
 - Menu disembunyikan sesuai role. Role Operator (tahap lanjutan) hanya melihat Dashboard, Penjualan, dan Data Barang (lihat saja).
-- Bagian bawah sidebar hanya menampilkan teks versi `v1.0`. Pengaturan dan Logout tersedia di panel profil dari kanan; Logout meminta konfirmasi.
+- Bagian bawah sidebar hanya menampilkan teks versi `v1.0`. Aksi `Keluar` ada di panel profil dari kanan dan meminta konfirmasi.
 - Swing: `JPanel` + `BoxLayout.Y_AXIS`, setiap item adalah `JToggleButton` dalam satu `ButtonGroup`.
 
 ---
@@ -238,15 +238,15 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
 | Kiri | Judul halaman (20 px bold) + subjudul satu kalimat (12 px, `text-secondary`) |
 | Tengah-kanan | Tanggal hari ini |
 | Status koneksi | Titik bulat 8 px dan label `Terhubung` hijau atau `Tidak terhubung` merah |
-| Profil | Chip putih membulat dengan avatar aplikasi 32 px, username bold, role title case di bawah, dan chevron. Hover abu muda. Klik chip membuka drawer profil dari kanan. |
+| Profil | Chip membulat yang menyatu dengan latar topbar, dengan avatar 32 px, nama pengguna bold, role `Admin` atau `Operator`, dan chevron. Hover abu muda. Klik chip untuk membuka panel profil dari kanan. |
 
 Latar topbar sama dengan `bg-app`; tanpa garis bawah tebal atau bayangan.
 
-Drawer profil menyediakan Pengaturan untuk Admin dan tombol Keluar untuk semua role. Klik di luar drawer, tombol Tutup, atau Escape menyembunyikannya.
+Panel profil tampil di atas `JLayeredPane` dengan animasi geser 200 ms. Lebarnya 400 px, tingginya mengikuti jendela, latarnya putih, dan sudut kirinya melengkung 16 px dengan bayangan tipis. Layar di belakang diredupkan 30%. Klik area redup, tombol ✕, atau tekan Esc untuk menutup. Tab tetap di dalam panel selama terbuka dan fokus kembali ke chip profil saat panel ditutup.
 
 Avatar profil memakai gambar bawaan aplikasi `images/avatar.png`, bukan foto per pengguna. Username diambil dari sesi login dan role ditampilkan di bawahnya. Jika gambar tidak dapat dimuat, gunakan inisial username.
 
-Pengaturan dan Logout berada di drawer profil. Logout selalu meminta konfirmasi: "Keluar dari aplikasi? Pastikan transaksi sudah disimpan."
+Semua role dapat memilih `Keluar` dari panel profil. Bagian cadangan dan pemulihan hanya tampil untuk Admin. Koneksi server diatur dari layar Login.
 
 ---
 
@@ -256,7 +256,7 @@ Data berasal dari `GET /api/dashboard/summary`.
 
 **Baris 1 — Pemilih periode:** segmented control bersambung `Hari ini`, `7 hari`, `Bulan ini` (default), dan `Pilih tanggal`; hanya satu pilihan aktif. Rentang tanggal ditampilkan kecil di sampingnya. Tombol muat ulang berupa ikon ghost dengan tooltip `Muat ulang` di kanan.
 
-**Kartu statistik — grid 3 kolom × 2 baris, jarak 16 px:** kartu putih memakai RoundedPanel, radius 12 px, garis `#E3E8EE`, bayangan 2–3 lapis sangat tipis, padding 20 px. IconBadge 36 px berada di kiri atas; label 13 px, angka 26 px bold, keterangan 12 px. Warna berada pada IconBadge saja.
+**Kartu statistik — grid 3 kolom × 2 baris, jarak 16 px:** kartu putih memakai RoundedPanel, radius 12 px, garis `#E3E8EE`, bayangan tipis, padding 12 px, dan tinggi sekitar 104 px. Badge 22 px dengan ikon 14 px berada di samping kiri label. Angka 26 px bold dan keterangan 12 px tetap di bawah label.
 
 | Kartu | Nilai | Warna IconBadge | Tujuan klik |
 |---|---|---|---|
@@ -451,24 +451,16 @@ Ekspor membuka `JFileChooser` dengan nama file usulan `laporan-penjualan-2026-12
 
 ---
 
-## 20. Halaman Pengguna dan Pengaturan
+## 20. Panel Profil
 
-Halaman "Pengaturan" dengan tab:
+Kepala panel memuat tombol ✕, avatar aplikasi 64 px, nama pengguna bold, dan role. Konten dapat digulir. Kartu berjudul 15 px bold dengan jarak 16 px. Tombol merah `Keluar` dengan ikon menempel di dasar panel.
 
-| Tab | Isi | Status |
-|---|---|---|
-| Akun | Nama pengguna, role, tombol `Keluar` | Tersedia |
-| Koneksi Server | Alamat server, batas waktu, tombol `Simpan` (ditulis ke `client.properties`) | Tersedia |
-| Cadangkan & Pulihkan Data | Hanya Admin | Tersedia |
-| Pengguna | Daftar pengguna, tambah, nonaktifkan | Tidak dibuat pada MVP; endpoint pengelolaan pengguna belum tercantum di PRD. Tab disembunyikan. |
-| Ganti Kata Sandi | — | **[Menunggu PRD]** — tidak ada endpoint |
+- **Cadangkan & Pulihkan Data (Admin).** `Cadangkan Sekarang` menjalankan permintaan ke server lalu menampilkan nama file, ukuran, dan waktu. Panel menampilkan hingga lima cadangan terbaru yang dibuat dari komputer ini untuk server aktif. Riwayat hanya berisi metadata dan disimpan di folder data pengguna. File SQL berada di server.
+- **Pulihkan Data (Admin).** Peringatan kuning menjelaskan bahwa data saat ini akan diganti. Klik kartu cadangan untuk mengisi nama file, atau masukkan nama file server secara manual. Tombol merah `Pulihkan Data` meminta dua konfirmasi. Selama permintaan berjalan, tampil dialog `Sedang memproses… Mohon tunggu` tanpa tombol tutup, kemudian notifikasi hasil.
 
-**Cadangkan & Pulihkan Data**
-- `Cadangkan Sekarang` → proses → notifikasi berisi nama file, ukuran, dan waktu.
-- `Pulihkan Data` (tombol bahaya) → konfirmasi dua langkah, termasuk mengetik kata `PULIHKAN`.
-- Daftar file backup dari server tidak ditampilkan pada MVP karena endpoint-nya belum tercantum di PRD. Restore menggunakan field nama file yang tersedia sesuai kontrak endpoint restore.
+Daftar pengguna dan penggantian kata sandi menunggu dukungan PRD.
 
-Pengaturan alamat server juga dapat dibuka dari layar Masuk (tautan "Pengaturan server").
+Tautan `Pengaturan server` di layar Login membuka dialog alamat server dan tiga batas waktu dalam detik. `Simpan` menulis `client.properties` di folder data pengguna.
 
 ---
 
@@ -537,6 +529,8 @@ Swing: `JDialog` modal kustom `ConfirmDialog` (bukan `JOptionPane` polos) agar t
 
 Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonaktifkan data, pulihkan data, keluar aplikasi, meninggalkan form yang belum disimpan.
 
+Pemulihan menampilkan dampak dan nama file terlebih dahulu. Dialog kedua mengaktifkan `Pulihkan Data` setelah pengguna mengetik `PULIHKAN` secara persis. Batal, ✕, atau Esc pada salah satu langkah membatalkan permintaan.
+
 ---
 
 ## 25. Komponen Notifikasi
@@ -573,7 +567,7 @@ Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonakt
 
 Kartu memakai RoundedPanel putih, radius 12 px, garis `#E3E8EE`, dan bayangan sangat tipis 2–3 lapis. Grid dashboard terdiri dari 3 kolom × 2 baris dengan jarak 16 px dan padding kartu 20 px.
 
-IconBadge berukuran 36 px diletakkan di kiri atas kartu, dengan ikon outline 18 px. Label 13 px, angka 26 px bold, dan keterangan 12 px. Warna aksen hanya dipakai pada IconBadge. Kartu yang memiliki tujuan navigasi memakai kursor tangan dan hover `#F8FAFC`.
+IconBadge berukuran 22 px dengan ikon outline 14 px berada satu baris di kiri label. Kartu memakai padding 12 px. Angka 26 px bold dan keterangan 12 px berada di bawahnya. Kartu yang memiliki tujuan navigasi memakai kursor tangan dan hover `#F8FAFC`.
 
 Saat memuat, angka sementara diganti teks `…` abu-abu. Nilai stok rendah/habis nol ditampilkan abu-abu dengan keterangan `Semua aman`.
 
@@ -666,7 +660,10 @@ Masuk ──  Dashboard
             └─  Sidebar ─  halaman mana pun
 Data Barang ─  Lainnya ─  Mutasi Stok (terfilter barang) / Laporan Perubahan Harga (terfilter)
 Penjualan Baru / Pembelian Baru ─  Simpan ─  notifikasi ─  form kosong baru (siap transaksi berikutnya)
-Sidebar Logout ─  konfirmasi ─  Masuk
+Chip profil ─  Panel profil ┬─  Admin ─  Cadangkan Sekarang ─  hasil
+                            ├─  Admin ─  Pulihkan Data ─  konfirmasi ─  ketik PULIHKAN ─  hasil
+                            └─  Keluar ─  konfirmasi ─  Login
+Login ─  Pengaturan server ─  Koneksi Server
 ```
 
 - Setiap halaman dapat dicapai maksimal **2 klik** dari mana pun.
@@ -803,7 +800,7 @@ Kartu login 400 × 500 px, padding 32 px, radius 12 px, bayangan sangat tipis, d
 +----------------------+--------------------------------------------------------------+
 ```
 
-Dashboard aktif menampilkan ringkasan API, bukan empty state placeholder. Header berlatar sama dengan halaman. Kartu statistik putih memakai IconBadge; Logout dan Pengaturan ada di panel profil.
+Dashboard aktif menampilkan ringkasan API. Header berlatar sama dengan halaman. Kartu statistik putih memakai IconBadge. Panel profil memuat tombol `Keluar` dan bagian cadangan untuk Admin.
 ### 38.3 Data Barang
 
 ```text
@@ -1011,27 +1008,22 @@ Dashboard aktif menampilkan ringkasan API, bukan empty state placeholder. Header
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 38.13 Pengaturan
+### 38.13 Panel Profil dari Kanan
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ Pengaturan                                                                   │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ [ Akun ] [ Koneksi Server ] [Cadangkan & Pulihkan Data]                    │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ CADANGKAN DATA                                                               │
-│ Simpan salinan seluruh data. Disarankan setiap hari kerja.                   │
-│                                                    [ Cadangkan Sekarang ]    │
-│ Cadangan terakhir dari komputer ini                                          │
-│ bengkel_inventory_20261210_170501.sql   2,4 MB   10/12/2026 17:05            │
-│ bengkel_inventory_20261209_170312.sql   2,4 MB   09/12/2026 17:03            │
-│──────────────────────────────────────────────────────────────────────────────│
-│ PULIHKAN DATA                                                                │
-│ Data saat ini akan diganti dengan isi cadangan. Cadangan pengaman          │
-│   dibuat otomatis sebelum proses dimulai.                                    │
-│ Nama file cadangan [bengkel_inventory_20261209_170312.sql        ]           │
-│                                                         [ Pulihkan Data ]    │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────┬─────────────────────────────────────────┐
+│                                    │ Profil                              [×] │
+│                                    │ [Avatar]  admin                         │
+│                                    │           Admin                         │
+│       Dashboard diredupkan        │ ┌─ Cadangkan & Pulihkan Data ─────────┐ │
+│                                    │ │ [Cadangkan Sekarang]                │ │
+│                                    │ │ Lima cadangan terakhir (lokal)      │ │
+│                                    │ │ Pulihkan Data                       │ │
+│                                    │ │ Peringatan · Nama file [          ] │ │
+│                                    │ │                     [Pulihkan Data] │ │
+│                                    │ └────────────────────────────────────┘ │
+│                                    │                [Keluar]                 │
+└────────────────────────────────────┴─────────────────────────────────────────┘
 ```
 
 ### 38.14 Notifikasi dan dialog

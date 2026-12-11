@@ -180,3 +180,22 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 - Perbaikan integrasi: hapus case Dashboard yang salah letak dan duplikat dari switch subjudul MainFrame.
 - Verifikasi terakhir: backend `mvnw clean verify` BUILD SUCCESS, 58 test terdeteksi (19 lulus, 39 integrasi dilewati karena Docker tidak tersedia), 0 gagal. Client `mvnw -f pom.xml clean verify` BUILD SUCCESS, 6 lulus, 0 gagal.
 - Dipush ke GitHub: backend `master`/`main` commit `cb80130`; client `main` commit `0bf5f6f`. Kedua worktree bersih dan mengikuti remote. Tes integrasi backend yang dilewati perlu dijalankan pada lingkungan Docker aktif.
+
+## Cadangan dan Pengaturan — Bagian 1 Backend
+
+- Perubahan profil dan kontrol tanggal dikirim ke repo client `main` pada commit `729c94d`. Pembaruan DESIGN.md dan PROGRESS.md untuk tampilan Dashboard dikirim ke repo backend `main` dan `master` pada commit `0daff55`.
+- `POST /api/backups` dan `POST /api/backups/restore` berfungsi untuk Admin. Cadangan memakai executable MySQL dan file opsi sementara dengan akses terbatas. Restore memvalidasi nama dan keberadaan file, membuat cadangan pengaman, lalu mencatat audit BACKUP dan RESTORE.
+- Tes MockMvc memeriksa penolakan Operator dan nama file traversal, metadata hasil cadangan, urutan cadangan pengaman, dan kegagalan pencadangan pengaman. Tes MySQL 8.0.36 di Testcontainers berhasil membuat file SQL dan memulihkan data serta membuktikan cadangan pengaman menyimpan kondisi sebelum pemulihan.
+- Tes integrasi Penyesuaian Stok menggunakan tanggal dan ID kategori dari data uji agar filter tetap teruji saat tanggal atau urutan ID berubah.
+- `mvnw.cmd verify` dengan JDK 21, Docker, dan utilitas MySQL lulus: 64 tes, 0 gagal, 0 dilewati.
+- Backend disetujui untuk dilanjutkan ke Bagian 2.
+
+## Cadangan dan Pengaturan — Bagian 2 Client Swing
+
+- Panel profil kanan selebar 400 px memakai animasi 200 ms, area gulir, fokus keyboard di dalam panel, dan tombol Keluar dengan konfirmasi. Panel dapat ditutup dengan klik area redup, tombol ×, atau Esc.
+- Panel profil memuat identitas, cadangan dan pemulihan untuk Admin, serta tombol Keluar. Pengaturan koneksi tersedia dari layar Login dan disimpan di `~/.bengkel-inventory/client.properties`.
+- Admin dapat mencadangkan data dan melihat lima metadata cadangan terakhir dari komputer ini untuk server aktif. Metadata disimpan di `~/.bengkel-inventory/backup-history.json`. Pemulihan meminta dua konfirmasi dan kata `PULIHKAN`, dengan dialog proses selama permintaan berlangsung.
+- Dashboard menggunakan badge 22 px dengan ikon 14 px di samping label dan padding kartu 12 px. DESIGN.md diselaraskan untuk drawer, navigasi, konfirmasi pemulihan, dan kartu statistik.
+- `mvn verify` client lulus (9 tes, 0 gagal). Pratinjau Swing dengan API simulasi dicek pada 1280×720 (100%) dan 1920×1080 (125%). Simulasi memverifikasi pencadangan, pembatalan pada kedua konfirmasi, permintaan pemulihan setelah konfirmasi lengkap, dan bagian cadangan tersembunyi untuk Operator.
+- Backend dan client dijalankan ulang. Sesi Admin berhasil membuka Dashboard berisi data dan panel Profil; verifikasi langsung mengonfirmasi badge kecil sejajar label. Setelah pemeriksaan itu, form Koneksi Server dipindahkan sepenuhnya ke layar Login.
+- Snapshot client Java 21 yang memuat perubahan terakhir lulus `mvn verify` (9 tes, 0 gagal). Client dipublikasikan di `Bengkel-Inventory-Client/main` pada commit `9722ab8`. Implementasi backend cadangan dan dokumen ini dipublikasikan di `Bengkel-Inventory-Backend/main` dan `master`.

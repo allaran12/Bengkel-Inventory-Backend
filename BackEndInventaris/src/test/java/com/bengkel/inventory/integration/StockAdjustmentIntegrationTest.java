@@ -10,6 +10,7 @@ import com.bengkel.inventory.BengkelInventoryApplication;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -111,14 +112,17 @@ class StockAdjustmentIntegrationTest {
     }
 
     @Test void listAdjustmentsAndMovements_supportFiltersAndPagination() throws Exception {
-        create(7, "Stok opname rutin").andExpect(status().isCreated());
+        String body = create(7, "Stok opname rutin").andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String adjustmentDate = LocalDateTime.parse(json(body).path("data").path("tanggal").asText())
+                .toLocalDate().toString();
         mvc.perform(get("/api/stock-adjustments").header("Authorization", "Bearer " + token)
-                        .param("productId", productId.toString()).param("startDate", "2026-12-11")
-                        .param("endDate", "2026-12-11").param("page", "0").param("size", "5"))
+                        .param("productId", productId.toString()).param("startDate", adjustmentDate)
+                        .param("endDate", adjustmentDate).param("page", "0").param("size", "5"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.content[0].alasan").value("Stok opname rutin"));
         mvc.perform(get("/api/stock-movements").header("Authorization", "Bearer " + token)
-                        .param("productId", productId.toString()).param("categoryId", "1")
+                        .param("productId", productId.toString()).param("categoryId", categoryId.toString())
                         .param("tipe", "ADJUSTMENT_IN").param("sort", "tanggal,desc"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1))
                 .andExpect(jsonPath("$.data.content[0].masuk").value(2))
