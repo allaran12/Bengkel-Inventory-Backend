@@ -95,3 +95,5 @@ curl -X POST http://localhost:8080/api/backups/restore \
 ```
 
 Pemulihan membuat cadangan pengaman sebelum mengimpor SQL. MySQL dapat menerapkan sebagian perubahan jika impor gagal karena perubahan skema tidak bisa dibatalkan sebagai satu transaksi. Jika itu terjadi, periksa log dan gunakan nama cadangan pengaman dari pesan error.
+
+Selama pemulihan, permintaan API lain ke instans backend yang sama menerima HTTP 409 `CONCURRENT_UPDATE`. Jika ada permintaan API yang masih berjalan, pemulihan ditolak sebelum cadangan pengaman dibuat. Bila database juga dipakai instans backend lain atau program yang menulis langsung ke MySQL, hentikan akses tersebut sebelum pemulihan.

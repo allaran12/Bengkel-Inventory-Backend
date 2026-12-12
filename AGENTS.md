@@ -1101,7 +1101,7 @@ new SwingTask<>(
 4. Nama file: `bengkel_inventory_yyyyMMdd_HHmmss.sql`, disimpan di `app.backup.directory` di server.
 5. Restore hanya menerima nama file yang ada di direktori backup (validasi terhadap daftar file, cegah path traversal `../`).
 6. Sebelum restore, backend otomatis membuat backup pengaman terlebih dahulu.
-7. Restore dikonfirmasi dua kali di client; selama restore, client lain diminta tidak melakukan transaksi.
+7. Restore dikonfirmasi dua kali di client. Satu instans backend memegang akses eksklusif ke API selama restore, mulai dari sebelum cadangan pengaman hingga pencatatan audit selesai. Permintaan lain mendapat HTTP 409 `CONCURRENT_UPDATE` selama restore, dan restore ditolak selama permintaan API lain masih berjalan. Jika ada instans backend lain atau penulis langsung ke database yang sama, hentikan aksesnya sebelum restore.
 8. Hasil backup/restore dicatat di audit log dan log aplikasi; response berisi nama file, ukuran, dan waktu.
 9. Rekomendasi operasional: backup minimal setiap hari kerja dan disalin ke media lain (flashdisk/cloud) seminggu sekali. Uji restore minimal sebulan sekali di database terpisah.
 

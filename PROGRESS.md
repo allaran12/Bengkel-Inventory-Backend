@@ -199,3 +199,10 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 - `mvn verify` client lulus (9 tes, 0 gagal). Pratinjau Swing dengan API simulasi dicek pada 1280×720 (100%) dan 1920×1080 (125%). Simulasi memverifikasi pencadangan, pembatalan pada kedua konfirmasi, permintaan pemulihan setelah konfirmasi lengkap, dan bagian cadangan tersembunyi untuk Operator.
 - Backend dan client dijalankan ulang. Sesi Admin berhasil membuka Dashboard berisi data dan panel Profil; verifikasi langsung mengonfirmasi badge kecil sejajar label. Setelah pemeriksaan itu, form Koneksi Server dipindahkan sepenuhnya ke layar Login.
 - Snapshot client Java 21 yang memuat perubahan terakhir lulus `mvn verify` (9 tes, 0 gagal). Client dipublikasikan di `Bengkel-Inventory-Client/main` pada commit `9722ab8`. Implementasi backend cadangan dan dokumen ini dipublikasikan di `Bengkel-Inventory-Backend/main` dan `master`.
+
+## Tindak lanjut review akhir — proteksi restore
+
+- Restore mengambil akses eksklusif pada satu instans backend sebelum cadangan pengaman dibuat dan melepasnya setelah respons pemulihan selesai. Permintaan API yang beradu mendapat HTTP 409 `CONCURRENT_UPDATE`. Tes juga memastikan operasi normal dapat berjalan lagi setelah restore gagal atau selesai.
+- `mvn verify` backend lulus dengan 66 tes tanpa kegagalan atau tes yang dilewati. Uji end-to-end memakai HTTP, MySQL 8.0.36 di Testcontainers, dan utilitas backup nyata. Alur login, master data, pembelian, penjualan, penolakan stok berlebih, penyesuaian, dashboard, laporan, CSV, backup, serta restore diverifikasi.
+- Penjualan bersamaan dengan restore ditolak. Pemulihan mengembalikan stok uji dari 3 ke 4, mempertahankan jumlah penjualan, dan menghasilkan cadangan pengaman. Rincian hasil API dan skenario manual Swing ada di `UJI-MANUAL.md`.
+- Uji manual Swing pada database terisolasi memverifikasi pemulihan stok dari 3 ke 4 botol, hilangnya penyesuaian setelah backup, terbentuknya cadangan pengaman, serta audit BACKUP dan RESTORE. Pemeriksaan yang masih tertunda dan temuan tampilan tercatat di `UJI-MANUAL.md`.

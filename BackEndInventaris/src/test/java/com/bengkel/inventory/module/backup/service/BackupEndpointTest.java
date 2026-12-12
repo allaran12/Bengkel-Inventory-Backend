@@ -21,6 +21,8 @@ import com.bengkel.inventory.config.AppProperties;
 import com.bengkel.inventory.config.SecurityConfig;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
 import com.bengkel.inventory.module.backup.controller.BackupController;
+import com.bengkel.inventory.module.sale.controller.SaleController;
+import com.bengkel.inventory.module.sale.service.SaleService;
 import com.bengkel.inventory.security.JwtTokenProvider;
 import com.bengkel.inventory.security.TokenBlacklist;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,6 +31,9 @@ import io.jsonwebtoken.Jws;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +50,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@WebMvcTest(BackupController.class)
+@WebMvcTest({BackupController.class, SaleController.class})
 @Import({SecurityConfig.class, BackupServiceImpl.class})
 @EnableConfigurationProperties(AppProperties.class)
 @ActiveProfiles("test")
@@ -57,6 +62,7 @@ class BackupEndpointTest {
     @Autowired ObjectMapper json;
     @MockitoBean MysqlBackupProcess mysql;
     @MockitoBean AuditLogService audit;
+    @MockitoBean SaleService sales;
     @MockitoBean JwtTokenProvider jwt;
     @MockitoBean TokenBlacklist blacklist;
     @MockitoBean UserDetailsService users;
@@ -122,9 +128,88 @@ class BackupEndpointTest {
                 .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
         verify(mysql).dump(any());
         verifyNoMoreInteractions(mysql);
+        mvc.perform(sale()).andExpect(status().isCreated());
         try (var files = Files.list(directory)) {
             assertThat(files.noneMatch(path -> path.toString().endsWith(".partial"))).isTrue();
         }
+    }
+
+    @Test
+    void restore_blocksSalesDuringSafetyBackupAndImport() throws Exception {
+        authenticate("ADMIN");
+        Files.writeString(directory.resolve(FILENAME), "SELECT 2;");
+        var backupStarted = new CountDownLatch(1);
+        var releaseBackup = new CountDownLatch(1);
+        var importStarted = new CountDownLatch(1);
+        var releaseImport = new CountDownLatch(1);
+        doAnswer(call -> {
+            backupStarted.countDown();
+            await(releaseBackup);
+            Files.writeString(call.getArgument(0, Path.class), "SELECT 1;");
+            return null;
+        }).when(mysql).dump(any());
+        doAnswer(call -> {
+            importStarted.countDown();
+            await(releaseImport);
+            return null;
+        }).when(mysql).restore(any());
+
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var restoring = executor.submit(() -> mvc.perform(restore(FILENAME)).andExpect(status().isOk()));
+            await(backupStarted);
+            mvc.perform(sale()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
+            releaseBackup.countDown();
+            await(importStarted);
+            mvc.perform(sale()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
+            verifyNoInteractions(sales);
+            releaseImport.countDown();
+            restoring.get(10, TimeUnit.SECONDS);
+            mvc.perform(sale()).andExpect(status().isCreated());
+            verify(sales).create(any());
+        } finally {
+            releaseBackup.countDown();
+            releaseImport.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void restore_rejectsWhileSaleIsStillInProgress() throws Exception {
+        authenticate("ADMIN");
+        Files.writeString(directory.resolve(FILENAME), "SELECT 2;");
+        var saleStarted = new CountDownLatch(1);
+        var releaseSale = new CountDownLatch(1);
+        when(sales.create(any())).thenAnswer(call -> {
+            saleStarted.countDown();
+            await(releaseSale);
+            return null;
+        });
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var selling = executor.submit(() -> mvc.perform(sale()).andExpect(status().isCreated()));
+            await(saleStarted);
+            mvc.perform(restore(FILENAME)).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
+            verifyNoInteractions(mysql);
+            releaseSale.countDown();
+            selling.get(10, TimeUnit.SECONDS);
+        } finally {
+            releaseSale.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    private static void await(CountDownLatch latch) throws InterruptedException {
+        assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    private MockHttpServletRequestBuilder sale() {
+        return post("/api/sales").header("Authorization", "Bearer test")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"tanggal":"2026-12-12T10:00:00","items":[{"productId":1,"jumlah":1,"hargaJual":18000}]}
+                        """);
     }
 
     private void authenticate(String role) {
