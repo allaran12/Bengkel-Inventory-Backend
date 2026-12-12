@@ -206,3 +206,13 @@ Tahap 1 setup backend â†’ Tahap 2 autentikasi â†’ Tahap 3 pondasi clie
 - `mvn verify` backend lulus dengan 66 tes tanpa kegagalan atau tes yang dilewati. Uji end-to-end memakai HTTP, MySQL 8.0.36 di Testcontainers, dan utilitas backup nyata. Alur login, master data, pembelian, penjualan, penolakan stok berlebih, penyesuaian, dashboard, laporan, CSV, backup, serta restore diverifikasi.
 - Penjualan bersamaan dengan restore ditolak. Pemulihan mengembalikan stok uji dari 3 ke 4, mempertahankan jumlah penjualan, dan menghasilkan cadangan pengaman. Rincian hasil API dan skenario manual Swing ada di `UJI-MANUAL.md`.
 - Uji manual Swing pada database terisolasi memverifikasi pemulihan stok dari 3 ke 4 botol, hilangnya penyesuaian setelah backup, terbentuknya cadangan pengaman, serta audit BACKUP dan RESTORE. Pemeriksaan yang masih tertunda dan temuan tampilan tercatat di `UJI-MANUAL.md`.
+
+## Tindak lanjut temuan tampilan uji manual
+
+- Dialog konfirmasi, progres, dan hasil pencadangan atau pemulihan dipusatkan pada jendela utama.
+- Tabel laporan memakai format Rupiah untuk nominal. Dashboard menampilkan stok dengan satuan barang dari respons ringkasan.
+- `mvn verify` lulus pada backend (66 tes, termasuk uji MySQL untuk satuan Dashboard) dan client (10 tes, termasuk nominal laporan).
+- Setelah backend dan Swing dijalankan ulang dengan database uji, Dashboard menampilkan 4 botol dan laporan menampilkan Rupiah dengan perataan kanan. Kedua dialog konfirmasi restore tampil utuh di tengah dan tombol pemulihan aktif setelah mengetik `PULIHKAN`. Pemeriksaan visual diakhiri dengan Batal.
+
+- Pratinjau Dashboard dibatasi lima baris per tabel. Barang diurutkan dari stok terendah dan transaksi dari yang terbaru. Kedua panel tanpa garis luar dan tetap sejajar saat jumlah baris berbeda. `mvn verify` client lulus 10 tes. Pemeriksaan layout Swing dengan data simulasi memverifikasi batas lima baris dan perataan panel pada dua lebar konten.
+- Setelah client uji dijalankan ulang, pemeriksaan visual menunjukkan judul, header, dan bagian bawah kedua panel sejajar tanpa garis luar dengan satu barang dan dua transaksi. Pada lebar jendela saat diuji, teks Catat Pembelian, nomor transaksi, dan tanggal masih memakai elipsis.

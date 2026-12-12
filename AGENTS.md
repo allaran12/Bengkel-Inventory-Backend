@@ -341,7 +341,7 @@ Parameter opsional `startDate` dan `endDate` (default: bulan berjalan) berlaku u
 | `nilaiPembelian` | Σ `purchases.total` pada periode |
 | `nilaiPenjualan` | Σ `sales.total` pada periode |
 | `keuntungan` | Σ `sales.total_keuntungan` pada periode |
-| `barangPerluDibeli` | Maksimal 10 barang dengan `stok <= stok_minimum`, urut stok terendah |
+| `barangPerluDibeli` | Maksimal 10 barang dengan `stok <= stok_minimum`, urut stok terendah, beserta satuan barang |
 | `transaksiTerbaru` | 10 pembelian dan penjualan terbaru (jenis, nomor, tanggal, total) |
 
 ```json
@@ -359,7 +359,7 @@ Parameter opsional `startDate` dan `endDate` (default: bulan berjalan) berlaku u
     "nilaiPenjualan": 11200000.00,
     "keuntungan": 2310000.00,
     "barangPerluDibeli": [
-      { "productId": 7, "kodeBarang": "OLI-001", "namaBarang": "Oli Motor 1L", "stok": 0, "stokMinimum": 5 }
+      { "productId": 7, "kodeBarang": "OLI-001", "namaBarang": "Oli Motor 1L", "stok": 0, "stokMinimum": 5, "satuan": "botol" }
     ],
     "transaksiTerbaru": [
       { "jenis": "PENJUALAN", "nomorTransaksi": "PJ-20261210-000042", "tanggal": "2026-12-10T11:15:00", "total": 270000.00 }

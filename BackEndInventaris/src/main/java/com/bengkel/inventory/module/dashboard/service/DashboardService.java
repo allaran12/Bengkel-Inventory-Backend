@@ -51,7 +51,8 @@ public class DashboardService {
         Pageable top10 = PageRequest.of(0, 10);
         List<Product> lowStockItems = dashboardRepository.findLowStockItems(EntityStatus.ACTIVE, top10);
         List<LowStockItemResponse> barangPerluDibeli = lowStockItems.stream()
-            .map(p -> new LowStockItemResponse(p.getId(), p.getKodeBarang(), p.getNamaBarang(), p.getStok(), p.getStokMinimum()))
+            .map(p -> new LowStockItemResponse(p.getId(), p.getKodeBarang(), p.getNamaBarang(),
+                    p.getStok(), p.getStokMinimum(), p.getSatuan()))
             .toList();
 
         List<RecentTransactionResponse> transaksiTerbaru = new ArrayList<>();

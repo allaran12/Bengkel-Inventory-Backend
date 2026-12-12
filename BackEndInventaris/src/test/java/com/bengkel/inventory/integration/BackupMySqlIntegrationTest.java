@@ -120,6 +120,7 @@ class BackupMySqlIntegrationTest {
 
         var dashboard = get("/api/dashboard/summary" + period);
         assertThat(dashboard.path("jumlahStokRendah").asInt()).isEqualTo(1);
+        assertThat(dashboard.path("barangPerluDibeli").path(0).path("satuan").asText()).isEqualTo("botol");
         assertThat(dashboard.path("nilaiPembelian").decimalValue()).isEqualByComparingTo("120000");
         assertThat(dashboard.path("nilaiPenjualan").decimalValue()).isEqualByComparingTo("72000");
         assertThat(dashboard.path("keuntungan").decimalValue()).isEqualByComparingTo("24000");

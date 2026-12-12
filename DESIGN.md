@@ -269,10 +269,10 @@ Data berasal dari `GET /api/dashboard/summary`.
 
 Stok Rendah dan Stok Habis bernilai 0 memakai angka abu-abu dan keterangan `Semua aman`. Tooltip keuntungan menjelaskan bahwa nilai berasal dari harga jual dikurangi harga modal snapshot transaksi.
 
-**Dua panel di bawah kartu — berdampingan 60% : 40%:** header berisi judul rata kiri dan tautan `Lihat semua` di kanan. Tinggi panel mengikuti isi, maksimal 10 baris; tabel kosong memakai EmptyStatePanel dengan tinggi sekitar 120 px.
+**Dua panel di bawah kartu — berdampingan 60% : 40%:** judul dan header tabel sejajar, dengan tautan `Lihat semua` di kanan. Kedua panel mengikuti tinggi panel dengan isi paling banyak, maksimal lima baris per tabel. Panel kosong memakai EmptyStatePanel dengan tinggi sekitar 120 px. Panel dan tabel tampil tanpa garis luar.
 
-1. **Barang yang Perlu Dibeli:** kolom Kode, Nama Barang, Stok, Min., Status (badge), dan tombol `Catat Pembelian`. Tidak ada kolom kosong.
-2. **Transaksi Terbaru:** kolom Jenis (badge `Penjualan`/`Pembelian`), No. Transaksi, Tanggal `dd/MM/yyyy HH:mm`, dan Total.
+1. **Barang yang Perlu Dibeli:** maksimal lima barang dengan stok terendah. Kolom Kode, Nama Barang, Stok, Min., Status (badge), dan tombol `Catat Pembelian`. Kolom Stok memakai satuan barang, misalnya `4 botol`.
+2. **Transaksi Terbaru:** maksimal lima transaksi terbaru pada periode aktif. Kolom Jenis (badge `Penjualan`/`Pembelian`), No. Transaksi, Tanggal `dd/MM/yyyy HH:mm`, dan Total.
 
 Tabel tidak memiliki border luar, latar header abu, atau garis vertikal. Header 12 px; baris 40 px dengan garis horizontal tipis dan hover abu muda. Angka uang dan stok rata kanan. Konten dashboard dapat digulir saat tidak muat.
 
@@ -449,6 +449,8 @@ Setiap tab: baris filter (periode, barang, kategori, supplier sesuai konteks) �
 
 Ekspor membuka `JFileChooser` dengan nama file usulan `laporan-penjualan-2026-12.csv`. Setelah selesai, notifikasi hijau dengan tombol "Buka Folder".
 
+Kolom harga, total, modal, dan keuntungan pada tabel pratinjau memakai format Rupiah dan rata kanan. CSV menyimpan angka desimal untuk diolah kembali.
+
 ---
 
 ## 20. Panel Profil
@@ -530,6 +532,8 @@ Swing: `JDialog` modal kustom `ConfirmDialog` (bukan `JOptionPane` polos) agar t
 Konfirmasi wajib: simpan pembelian, simpan penjualan, simpan penyesuaian, nonaktifkan data, pulihkan data, keluar aplikasi, meninggalkan form yang belum disimpan.
 
 Pemulihan menampilkan dampak dan nama file terlebih dahulu. Dialog kedua mengaktifkan `Pulihkan Data` setelah pengguna mengetik `PULIHKAN` secara persis. Batal, ✕, atau Esc pada salah satu langkah membatalkan permintaan.
+
+Dialog konfirmasi, progres, dan hasil pencadangan atau pemulihan diposisikan di tengah jendela utama.
 
 ---
 
