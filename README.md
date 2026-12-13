@@ -33,8 +33,6 @@ Flyway menyiapkan skema saat aplikasi dimulai. Alamat API bawaan adalah `http://
 
 Untuk menguji backend, aktifkan Docker dan jalankan `.\mvnw.cmd verify` dari folder `BackEndInventaris`. Atur `MYSQL_PATH` dan `MYSQLDUMP_PATH` agar pengujian pencadangan dan pemulihan ikut berjalan.
 
-## Dokumentasi
+## Client
 
 - [Client Java Swing](https://github.com/allaran12/Bengkel-Inventory-Client)
-- [Kebutuhan produk](PRD.md) dan [panduan teknis](AGENTS.md)
-- [Skenario dan hasil uji manual](UJI-MANUAL.md)
