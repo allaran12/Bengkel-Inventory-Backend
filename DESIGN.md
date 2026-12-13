@@ -32,10 +32,10 @@
 
 ## 3. Karakter Visual Aplikasi
 
-- Nama tampilan tetap **Inventaris Bengkel**. Tampilan memakai bahasa visual mint dengan aksen teal gelap, kartu statistik pastel, dan komponen membulat.
-- Latar area kerja berupa gradasi mint diagonal. Sidebar dan panel dashboard memakai permukaan putih. Gunakan bayangan tipis pada panel melayang dan kartu statistik.
+- Nama tampilan tetap **Inventaris Bengkel**. Tampilan mengikuti palet Boltz dengan latar abu kebiruan, permukaan putih, aksen biru, dan komponen membulat.
+- Latar area kerja berupa gradasi abu kebiruan yang tipis. Sidebar dan panel dashboard memakai permukaan putih. Gunakan bayangan tipis pada panel melayang dan kartu statistik.
 - Ikon outline SVG dari aset aplikasi menandai navigasi dan aksi. Ikon aksi tunggal memiliki nama aksesibel. Badge informasi selalu menyertakan label.
-- Logo 36 px tampil di sidebar. Login memakai logo aplikasi dan foto inventaris pada panel kiri dengan overlay teal gelap 70%. Avatar aplikasi tampil bulat. Fallback logo memakai inisial IB, sedangkan fallback avatar memakai inisial pengguna.
+- Logo 36 px tampil di sidebar. Login memakai logo aplikasi dan foto inventaris pada panel kiri dengan overlay biru gelap 70%. Avatar aplikasi tampil bulat. Fallback logo memakai inisial IB, sedangkan fallback avatar memakai inisial pengguna.
 - FlatLaf Light memakai tema `BengkelLaf` dan font sistem.
 
 ---
@@ -46,20 +46,20 @@
 
 | Token | Hex | Penggunaan |
 |---|---|---|
-| Primary | `#0E5A55` | Aksi utama, tautan, fokus |
-| Primary hover | `#0B4A46` | Hover aksi utama |
-| Primary dark | `#0B3B38` | Menu dan periode terpilih |
-| Primary soft | `#DDF3F0` | Seleksi tabel dan informasi |
-| Latar atas / tengah / bawah | `#F4FBFA` / `#EAF7F5` / `#E0F2EF` | Gradasi aplikasi |
+| Primary | `#2457B6` | Aksi utama, tautan, fokus |
+| Primary hover | `#1E4898` | Hover aksi utama |
+| Primary dark | `#183976` | Aksi ditekan, bayangan, dan overlay login |
+| Primary soft | `#E6EEFC` | Seleksi, badge statistik, dan informasi |
+| Latar atas / tengah / bawah | `#FAFAFC` / `#F5F6F8` / `#EDF1F7` | Gradasi aplikasi |
 | Permukaan | `#FFFFFF` | Panel dan tabel |
-| Garis | `#DCEBE9` | Batas input dan panel |
-| Garis tabel | `#E3EFED` | Garis horizontal tabel |
-| Teks utama | `#10302E` | Judul, isi, angka |
-| Teks sekunder | `#4F6B68` | Keterangan, header dan placeholder |
-| Teks grup | `#587370` | Grup sidebar di atas putih |
-| Teks redup | `#3E5552` | Navigasi, keterangan kartu pastel, angka stok nol |
-| Teks nonaktif | `#8FA5A2` | Kontrol yang dinonaktifkan |
-| Hover | `#F2FAF9` | Baris tabel dan kontrol |
+| Garis | `#DDE4EF` | Batas input dan panel |
+| Garis tabel | `#E9EDF4` | Garis horizontal tabel |
+| Teks utama | `#1F2340` | Judul, isi, angka |
+| Teks sekunder | `#565F73` | Keterangan, header dan placeholder |
+| Teks grup | `#606A7E` | Grup sidebar di atas putih |
+| Teks redup | `#444F64` | Teks navigasi |
+| Teks nonaktif | `#8490A4` | Kontrol yang dinonaktifkan |
+| Hover | `#F3F6FC` | Baris tabel dan kontrol |
 
 ### 4.2 Warna status
 
@@ -68,26 +68,17 @@
 | Berhasil / Aman | `#1E6B3A` | `#E3F4E8` |
 | Stok Rendah | `#7A5200` | `#FFF3C4` |
 | Habis / Gagal | `#A1271E` | `#FDE4E1` |
-| Info | `#0E5A55` | `#DDF3F0` |
+| Info | `#2457B6` | `#E6EEFC` |
 | Nonaktif | `#52606D` | `#EEF1F4` |
 | Aksi bahaya | `#FFFFFF` | `#B42318` |
 
-### 4.3 Pastel kartu statistik
+### 4.3 Kartu statistik satu tone
 
-| Kartu | Latar | Angka |
-|---|---|---|
-| Jenis Barang | `#BFE8E2` | `#10302E` |
-| Stok Rendah | `#FCEBB0` | `#7A5200` |
-| Stok Habis | `#F8CFCB` | `#A1271E` |
-| Total Pembelian | `#D4D6F7` | `#10302E` |
-| Total Penjualan | `#DDF2B8` | `#10302E` |
-| Estimasi Keuntungan | `#C6EBD0` | `#1E6B3A` |
-
-Gunakan `#3E5552` untuk keterangan di semua pastel agar rasio kontras tetap minimal 4,5:1. Angka stok rendah atau habis bernilai nol memakai warna yang sama dengan keterangan **Semua aman**.
+Keenam kartu memakai permukaan putih `#FFFFFF`, angka dan label `#1F2340`, serta keterangan `#565F73`. Ikon memakai biru `#2457B6` pada badge `#E6EEFC`. Judul, nilai, dan keterangan membedakan setiap statistik. Badge status di tabel tetap memakai warna semantik pada bagian 4.2.
 
 ### 4.4 Implementasi tema
 
-Simpan warna di `UiColors` dan `BengkelLaf.properties`. Tema menerapkan fokus teal 2 px, input berbentuk pil, header tabel 36 px, baris 44 px, dan scrollbar bulat 10 px tanpa tombol panah. Gunakan token semantik untuk semua label status.
+Simpan warna di `UiColors` dan `BengkelLaf.properties`. Tema menerapkan fokus biru 2 px, input berbentuk pil, header tabel 36 px, baris 44 px, dan scrollbar bulat 10 px tanpa tombol panah. Gunakan token semantik untuk semua label status.
 
 ---
 
@@ -124,7 +115,7 @@ Gunakan jarak 4, 8, 16, 24, dan 32 px. Padding area konten 24 px. Jarak antarkar
 | Baris dan header tabel | 44 / 36 px |
 | Sidebar dan topbar | Sekitar 220 / 56 px |
 
-`SoftShadow` memakai tiga lapis transparan teal gelap dengan offset 2, 6, dan 14 px. Cache diulang saat dimensi, radius, atau skala berubah. Panel bersarang memakai permukaan sederhana. Ukuran komponen custom mengikuti `UIScale`. Susun komponen dengan layout manager Swing.
+`SoftShadow` memakai tiga lapis transparan biru gelap dengan offset 2, 6, dan 14 px. Cache diulang saat dimensi, radius, atau skala berubah. Panel bersarang memakai permukaan sederhana. Ukuran komponen custom mengikuti `UIScale`. Susun komponen dengan layout manager Swing.
 
 ---
 
@@ -185,7 +176,7 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
 
 - Penjualan tetap berada di urutan pertama grup Transaksi. Urutan, label, dan izin menu mengikuti struktur di atas.
 - Sidebar putih melayang dengan radius 24 px, margin luar 12 px, dan lebar total sekitar 220 px. Header menampilkan logo 36 px, nama aplikasi, dan tagline.
-- Item navigasi setinggi 46 px. Ikon outline 18 px berada di lingkaran 30 px. Item normal memakai teks teal redup, hover memakai latar mint muda, dan item aktif memakai pil teal gelap dengan teks putih. Fokus keyboard memiliki garis 2 px.
+- Item navigasi setinggi 46 px. Ikon outline 18 px berada di lingkaran 30 px. Item normal memakai teks abu gelap, hover memakai latar abu kebiruan terang, dan item aktif memakai pil biru muda dengan teks biru. Fokus keyboard memiliki garis 2 px.
 - Judul grup kapital 11 px. Satu `ButtonGroup` mempertahankan pilihan menu. Footer menampilkan `v1.0`, sedangkan aksi keluar tersedia dari profil.
 - Operator memakai menu Dashboard, Penjualan, dan Data Barang sesuai rancangan hak akses.
 
@@ -407,7 +398,7 @@ Tautan `Pengaturan server` di layar Login membuka dialog alamat server dan tiga 
 
 ## 21. Komponen Tabel
 
-Gunakan `JTable`, `AbstractTableModel`, dan renderer bersama `TableStyle`. Header 36 px memakai teks 12 px bold, padding dan perataan yang sama dengan isi. Baris 44 px memakai teks 13 px, isi terpusat vertikal, garis horizontal tipis, dan seleksi mint. Kolom angka, Rupiah, dan stok rata kanan.
+Gunakan `JTable`, `AbstractTableModel`, dan renderer bersama `TableStyle`. Header 36 px memakai teks 12 px bold, padding dan perataan yang sama dengan isi. Baris 44 px memakai teks 13 px, isi terpusat vertikal, garis horizontal tipis, dan seleksi biru muda. Kolom angka, Rupiah, dan stok rata kanan.
 
 Badge dan aksi tabel berada di tengah sel. Aksi terlihat sebagai pil kecil 30 px. Tabel dashboard mengisi viewport dan memberi ruang minimum pada kolom aksi. Teks yang melebihi lebar kolom tampil dengan elipsis dan tooltip lengkap. Jika lebar minimum gabungan kolom melampaui viewport, tabel bisa digulir horizontal.
 
@@ -431,11 +422,11 @@ Pertahankan pencarian, sorting melalui server, pagination, serta aksi lihat dan 
 
 | Varian | Tampilan | Penggunaan |
 |---|---|---|
-| Utama | Pil teal dengan teks putih | Simpan, tambah, tampilkan |
+| Utama | Pil biru dengan teks putih | Simpan, tambah, tampilkan |
 | Sekunder | Pil putih dengan garis lembut | Batal, reset, ekspor |
 | Bahaya | Pil merah dengan teks putih | Nonaktifkan dan pulihkan data |
-| Tautan | Teks teal bold dengan hover mint | Lihat semua |
-| Aksi tabel | Pil putih kecil dengan garis teal | Ubah, lihat, catat pembelian |
+| Tautan | Teks biru bold dengan hover biru muda | Lihat semua |
+| Aksi tabel | Pil putih kecil dengan garis biru | Ubah, lihat, catat pembelian |
 
 Gunakan satu tombol utama per area dan pertahankan posisi tombol pada susunan form. Ikon aksi tunggal memiliki nama aksesibel. Kelompok tombol memakai fokus yang terlihat dari keyboard. Tombol transaksi tetap dinonaktifkan saat proses simpan. Dialog bahaya menempatkan fokus awal sesuai alur konfirmasi.
 
@@ -499,7 +490,7 @@ Badge berbentuk pil 24 px, padding 10 px, dan teks 12 px bold. Pusatkan badge ho
 
 ## 27. Komponen Kartu Statistik
 
-Gunakan `StatCard` dengan radius 22 px, tinggi sekitar 112 px, latar pastel semantik, dan bayangan lembut. Ikon outline 16 px berada dalam lingkaran putih 30 px. Label ada di kanan ikon, disusul angka 28 px dan keterangan di bawah. Grid tetap tiga kolom kali dua baris. Hover mencerahkan latar, fokus keyboard terlihat, dan Enter atau Spasi menjalankan aksi kartu. Tampilkan **…** saat data dimuat.
+Gunakan `StatCard` dengan radius 22 px, tinggi sekitar 112 px, permukaan putih, dan bayangan lembut. Ikon outline biru 16 px berada dalam lingkaran biru muda 30 px. Label ada di kanan ikon, disusul angka 28 px dan keterangan di bawah. Grid tetap tiga kolom kali dua baris. Hover memberi warna biru muda pada permukaan, fokus keyboard terlihat, dan Enter atau Spasi menjalankan aksi kartu. Tampilkan **…** saat data dimuat.
 
 ---
 
@@ -731,7 +722,7 @@ Kartu login 400 × 500 px, padding 32 px, radius 12 px, bayangan sangat tipis, d
 +----------------------+--------------------------------------------------------------+
 ```
 
-Dashboard menampilkan ringkasan API pada kartu pastel dengan ikon melingkar. Gradasi mint menyatukan header dan area kerja. Sidebar putih memakai menu aktif berbentuk pil teal gelap. Dua panel putih di bawah kartu mempertahankan posisi dan rasio 60:40. Panel profil memuat tombol `Keluar` dan bagian cadangan untuk Admin.
+Dashboard menampilkan ringkasan API pada kartu putih dengan badge ikon biru yang seragam. Gradasi abu kebiruan menyatukan header dan area kerja. Sidebar putih memakai menu aktif berbentuk pil biru muda. Dua panel putih di bawah kartu mempertahankan posisi dan rasio 60:40. Panel profil memuat tombol `Keluar` dan bagian cadangan untuk Admin.
 ### 38.3 Data Barang
 
 ```text
@@ -1016,10 +1007,10 @@ Dashboard menampilkan ringkasan API pada kartu pastel dengan ikon melingkar. Gra
 | Komponen | Pemakaian |
 |---|---|
 | `UiColors`, `UiMetrics`, `UiTypography` dan `BengkelLaf` | Warna semantik, ukuran, skala, font sistem, dan default kontrol |
-| `GradientBackgroundPanel` | Latar mint diagonal untuk shell dan sisi form login, dengan cache sesuai ukuran |
+| `GradientBackgroundPanel` | Latar gradasi abu kebiruan untuk shell dan sisi form login, dengan cache sesuai ukuran |
 | `RoundedPanel` dan `SoftShadow` | Permukaan membulat dan bayangan yang di-cache. Nonaktifkan bayangan untuk panel bersarang |
 | `SidebarNavButton` | Navigasi berbentuk pil dengan ikon SVG dan fokus keyboard |
-| `StatCard` dan `IconBadge` | Statistik pastel yang bisa dinavigasi lewat mouse atau keyboard |
+| `StatCard` dan `IconBadge` | Statistik dengan badge biru yang bisa dinavigasi lewat mouse atau keyboard |
 | `SegmentedControl` | Satu pilihan aktif untuk periode |
 | `PillButton` | Varian utama, sekunder, bahaya, tautan, aksi sel, dan tombol ikon |
 | `TableStyle`, `BadgeCellRenderer`, dan `StockBadgeRenderer` | Tampilan tabel, perataan isi, tooltip, serta badge berlabel |
