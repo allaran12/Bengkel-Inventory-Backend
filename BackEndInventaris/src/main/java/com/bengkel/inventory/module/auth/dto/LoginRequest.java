@@ -10,4 +10,8 @@ public record LoginRequest(
         @NotBlank(message = "Password wajib diisi")
         @Size(max = 72, message = "Password maksimal 72 karakter")
         String password) {
+    @Override
+    public String toString() {
+        return "LoginRequest[redacted]";
+    }
 }

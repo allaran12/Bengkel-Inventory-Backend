@@ -3,3 +3,15 @@ backups/
 logs/
 target/
 nbproject/private/
+
+.env.*
+!.env.example
+*.log
+application-local*
+*.sql
+!src/main/resources/db/migration/*.sql
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
