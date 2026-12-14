@@ -1,5 +1,6 @@
 package com.bengkel.inventory.module.report.service;
 
+import com.bengkel.inventory.common.util.CsvField;
 import com.bengkel.inventory.common.response.PageResponse;
 import com.bengkel.inventory.exception.BusinessException;
 import com.bengkel.inventory.exception.ErrorCode;
@@ -73,15 +74,9 @@ public class ReportServiceImpl implements ReportService {
     private LocalDateTime dateTime(Timestamp value) { return value==null?null:value.toLocalDateTime(); }
     private <T> String csv(List<T> rows,Class<T> type) {
         var components=type.getRecordComponents(); StringBuilder out=new StringBuilder();
-        for(int i=0;i<components.length;i++){if(i>0)out.append(',');out.append(escape(components[i].getName()));} out.append("\r\n");
-        for(T row:rows){for(int i=0;i<components.length;i++){if(i>0)out.append(',');try{Object value=components[i].getAccessor().invoke(row);out.append(escape(value==null?"":value.toString()));}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}out.append("\r\n");}
+        for(int i=0;i<components.length;i++){if(i>0)out.append(',');out.append(CsvField.quote(components[i].getName()));} out.append("\r\n");
+        for(T row:rows){for(int i=0;i<components.length;i++){if(i>0)out.append(',');try{Object value=components[i].getAccessor().invoke(row);out.append(CsvField.quote(value));}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}out.append("\r\n");}
         return out.toString();
-    }
-    private String escape(String value) {
-        String safe=value==null?"":value;
-        int first=0; while(first<safe.length()&&Character.isWhitespace(safe.charAt(first))) first++;
-        if (first<safe.length() && "=+-@".indexOf(safe.charAt(first)) >= 0) safe="'"+safe;
-        return '"'+safe.replace("\"","\"\"")+'"';
     }
     private record Filter(String kind,LocalDate start,LocalDate end,Long product,Long category,Long supplier,String type,String stockStatus,String status) {
         String where(){StringBuilder w=new StringBuilder(" where 1=1"); if(start!=null&&dateColumn()!=null)w.append(" and ").append(dateColumn()).append(" >= :startDate"); if(end!=null&&dateColumn()!=null)w.append(" and ").append(dateColumn()).append(" < :endDate"); if(product!=null)w.append(" and ").append(productExists()); if(category!=null)w.append(" and ").append(categoryExists()); if(supplier!=null)w.append(" and ").append(supplierExists()); if(type!=null&&!type.isBlank())w.append(" and ").append(typeColumn()).append(" = :type"); if(stockStatus!=null&&!stockStatus.isBlank())w.append(" and case when p.stok=0 then 'OUT' when p.stok<=p.stok_minimum then 'LOW' else 'SAFE' end = :stockStatus"); if(status!=null&&!status.isBlank()&&!status.equalsIgnoreCase("ALL")&&kind.equals("stock"))w.append(" and p.status = :status"); return w.toString();}

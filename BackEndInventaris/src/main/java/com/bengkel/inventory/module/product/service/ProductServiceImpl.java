@@ -105,7 +105,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ProductResponse update(Long id, ProductUpdateRequest request) {
-        Product product = findProduct(id);
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         Category category = activeCategory(request.categoryId());
         BigDecimal oldPurchasePrice = product.getHargaBeli();
         BigDecimal oldSalePrice = product.getHargaJual();
@@ -140,7 +141,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ProductResponse changeStatus(Long id, EntityStatus status) {
-        Product product = findProduct(id);
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         EntityStatus previousStatus = product.getStatus();
         if (previousStatus != status) {
             product.changeStatus(status);

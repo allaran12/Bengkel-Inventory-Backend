@@ -78,7 +78,7 @@ class ProductServiceImplTest {
         Category category = new Category("Oli", EntityStatus.ACTIVE);
         Product product = new Product("OLI-001", "Oli Motor", category, "botol",
                 new BigDecimal("50000.00"), new BigDecimal("65000.00"), 5);
-        when(productRepository.findById(7L)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(product));
         when(categoryRepository.findById(2L)).thenReturn(Optional.of(category));
         when(productRepository.findLatestSuppliers(any(), any())).thenReturn(List.of());
         when(productRepository.save(product)).thenReturn(product);
@@ -100,7 +100,7 @@ class ProductServiceImplTest {
         Category category = new Category("Oli", EntityStatus.ACTIVE);
         Product product = new Product("OLI-001", "Oli Motor", category, "botol",
                 new BigDecimal("50000.00"), new BigDecimal("65000.00"), 5);
-        when(productRepository.findById(7L)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(product));
         when(categoryRepository.findById(2L)).thenReturn(Optional.of(category));
         when(productRepository.findLatestSuppliers(any(), any())).thenReturn(List.of());
 

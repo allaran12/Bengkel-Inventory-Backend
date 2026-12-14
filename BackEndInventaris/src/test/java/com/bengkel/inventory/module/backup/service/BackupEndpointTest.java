@@ -55,6 +55,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @EnableConfigurationProperties(AppProperties.class)
 @ActiveProfiles("test")
 class BackupEndpointTest {
+    private static final String DUMP = "-- MySQL dump\nSELECT 1;\n-- Dump completed on 2026-12-12\n";
     private static final String FILENAME = "bengkel_inventory_20261212_080000.sql";
 
     @TempDir static Path directory;
@@ -97,18 +98,27 @@ class BackupEndpointTest {
         authenticate("ADMIN");
         stubDump();
         String response = mvc.perform(post("/api/backups").header("Authorization", "Bearer test"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.sizeBytes").value(9))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.sizeBytes").value(DUMP.length()))
                 .andExpect(jsonPath("$.data.createdAt").isString()).andReturn().getResponse().getContentAsString();
         String filename = json.readTree(response).path("data").path("filename").asText();
         assertThat(filename).matches("bengkel_inventory_[0-9]{8}_[0-9]{6}\\.sql");
-        assertThat(directory.resolve(filename)).hasContent("SELECT 1;");
+        assertThat(directory.resolve(filename)).hasContent(DUMP);
         verify(audit).record(eq(AuditAction.BACKUP), eq("backups"), isNull(), any());
+    }
+
+    @Test
+    void restore_rejectsOrdinaryTextBeforeTouchingTheDatabase() throws Exception {
+        authenticate("ADMIN");
+        Files.writeString(directory.resolve(FILENAME), "Catatan inventaris");
+        mvc.perform(restore(FILENAME)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        org.mockito.Mockito.verifyNoInteractions(mysql);
     }
 
     @Test
     void restore_createsSafetyBackupBeforeImportAndAudits() throws Exception {
         authenticate("ADMIN");
-        Path file = Files.writeString(directory.resolve(FILENAME), "SELECT 2;");
+        Path file = Files.writeString(directory.resolve(FILENAME), DUMP);
         stubDump();
         var steps = inOrder(mysql, audit);
         mvc.perform(restore(FILENAME))
@@ -122,7 +132,7 @@ class BackupEndpointTest {
     @Test
     void restore_doesNotImportWhenSafetyBackupFails() throws Exception {
         authenticate("ADMIN");
-        Files.writeString(directory.resolve(FILENAME), "SELECT 2;");
+        Files.writeString(directory.resolve(FILENAME), DUMP);
         doThrow(new IOException("dump failed")).when(mysql).dump(any());
         mvc.perform(restore(FILENAME))
                 .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
@@ -137,7 +147,7 @@ class BackupEndpointTest {
     @Test
     void restore_blocksSalesDuringSafetyBackupAndImport() throws Exception {
         authenticate("ADMIN");
-        Files.writeString(directory.resolve(FILENAME), "SELECT 2;");
+        Files.writeString(directory.resolve(FILENAME), DUMP);
         var backupStarted = new CountDownLatch(1);
         var releaseBackup = new CountDownLatch(1);
         var importStarted = new CountDownLatch(1);
@@ -145,7 +155,7 @@ class BackupEndpointTest {
         doAnswer(call -> {
             backupStarted.countDown();
             await(releaseBackup);
-            Files.writeString(call.getArgument(0, Path.class), "SELECT 1;");
+            Files.writeString(call.getArgument(0, Path.class), DUMP);
             return null;
         }).when(mysql).dump(any());
         doAnswer(call -> {
@@ -177,7 +187,7 @@ class BackupEndpointTest {
     @Test
     void restore_rejectsWhileSaleIsStillInProgress() throws Exception {
         authenticate("ADMIN");
-        Files.writeString(directory.resolve(FILENAME), "SELECT 2;");
+        Files.writeString(directory.resolve(FILENAME), DUMP);
         var saleStarted = new CountDownLatch(1);
         var releaseSale = new CountDownLatch(1);
         when(sales.create(any())).thenAnswer(call -> {
@@ -225,7 +235,7 @@ class BackupEndpointTest {
 
     private void stubDump() throws Exception {
         doAnswer(call -> {
-            Files.writeString(call.getArgument(0, Path.class), "SELECT 1;");
+            Files.writeString(call.getArgument(0, Path.class), DUMP);
             return null;
         }).when(mysql).dump(any());
     }

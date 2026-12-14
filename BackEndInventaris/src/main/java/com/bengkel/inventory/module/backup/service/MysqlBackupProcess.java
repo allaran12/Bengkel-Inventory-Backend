@@ -30,7 +30,7 @@ class MysqlBackupProcess {
     void dump(Path target) throws IOException, InterruptedException {
         URI server = server();
         run(server, backup.mysqldumpPath(), List.of("--single-transaction", "--routines", "--triggers",
-                "--no-tablespaces", "--hex-blob", "--", server.getPath().substring(1)),
+                "--no-tablespaces", "--set-gtid-purged=OFF", "--comments", "--dump-date", "--hex-blob", "--", server.getPath().substring(1)),
                 ProcessBuilder.Redirect.PIPE, ProcessBuilder.Redirect.to(target.toFile()));
     }
 
