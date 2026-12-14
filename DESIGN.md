@@ -33,7 +33,7 @@
 ## 3. Karakter Visual Aplikasi
 
 - Nama tampilan tetap **Inventaris Bengkel**. Tampilan mengikuti palet Boltz dengan latar abu kebiruan, permukaan putih, aksen biru, dan komponen membulat.
-- Latar area kerja berupa gradasi abu kebiruan yang tipis. Sidebar dan panel dashboard memakai permukaan putih. Gunakan bayangan tipis pada panel melayang dan kartu statistik.
+- Latar area kerja berupa gradasi abu kebiruan yang tipis. Sidebar memakai biru utama dan panel dashboard memakai permukaan putih. Gunakan bayangan tipis pada panel melayang dan kartu statistik.
 - Ikon outline SVG dari aset aplikasi menandai navigasi dan aksi. Ikon aksi tunggal memiliki nama aksesibel. Badge informasi selalu menyertakan label.
 - Logo 36 px tampil di sidebar. Login memakai logo aplikasi dan foto inventaris pada panel kiri dengan overlay biru gelap 70%. Avatar aplikasi tampil bulat. Fallback logo memakai inisial IB, sedangkan fallback avatar memakai inisial pengguna.
 - FlatLaf Light memakai tema `BengkelLaf` dan font sistem.
@@ -56,8 +56,8 @@
 | Garis tabel | `#E9EDF4` | Garis horizontal tabel |
 | Teks utama | `#1F2340` | Judul, isi, angka |
 | Teks sekunder | `#565F73` | Keterangan, header dan placeholder |
-| Teks grup | `#606A7E` | Grup sidebar di atas putih |
-| Teks redup | `#444F64` | Teks navigasi |
+| Teks navigasi | `#FFFFFF` | Judul dan item normal pada sidebar biru |
+| Teks pendukung sidebar | `#E6EEFC` | Judul grup, tagline, dan versi |
 | Teks nonaktif | `#8490A4` | Kontrol yang dinonaktifkan |
 | Hover | `#F3F6FC` | Baris tabel dan kontrol |
 
@@ -175,8 +175,8 @@ Swing: `MainFrame` (`JFrame`) memakai sidebar kiri, topbar utara, dan panel kont
 ```
 
 - Penjualan tetap berada di urutan pertama grup Transaksi. Urutan, label, dan izin menu mengikuti struktur di atas.
-- Sidebar putih melayang dengan radius 24 px, margin luar 12 px, dan lebar total sekitar 220 px. Header menampilkan logo 36 px, nama aplikasi, dan tagline.
-- Item navigasi setinggi 46 px. Ikon outline 18 px berada di lingkaran 30 px. Item normal memakai teks abu gelap, hover memakai latar abu kebiruan terang, dan item aktif memakai pil biru muda dengan teks biru. Fokus keyboard memiliki garis 2 px.
+- Sidebar biru melayang dengan radius 24 px, margin luar 12 px, dan lebar total sekitar 220 px. Header menampilkan logo 36 px di atas bidang biru muda, nama aplikasi, dan tagline.
+- Item navigasi setinggi 46 px. Ikon outline 18 px berada di lingkaran 30 px. Item normal memakai teks putih, hover memakai latar biru lebih gelap, dan item aktif memakai pil biru muda dengan teks biru. Fokus keyboard memiliki garis putih 2 px.
 - Judul grup kapital 11 px. Satu `ButtonGroup` mempertahankan pilihan menu. Footer menampilkan `v1.0`, sedangkan aksi keluar tersedia dari profil.
 - Operator memakai menu Dashboard, Penjualan, dan Data Barang sesuai rancangan hak akses.
 
@@ -722,7 +722,7 @@ Kartu login 400 × 500 px, padding 32 px, radius 12 px, bayangan sangat tipis, d
 +----------------------+--------------------------------------------------------------+
 ```
 
-Dashboard menampilkan ringkasan API pada kartu putih dengan badge ikon biru yang seragam. Gradasi abu kebiruan menyatukan header dan area kerja. Sidebar putih memakai menu aktif berbentuk pil biru muda. Dua panel putih di bawah kartu mempertahankan posisi dan rasio 60:40. Panel profil memuat tombol `Keluar` dan bagian cadangan untuk Admin.
+Dashboard menampilkan ringkasan API pada kartu putih dengan badge ikon biru yang seragam. Gradasi abu kebiruan menyatukan header dan area kerja. Sidebar biru memakai menu aktif berbentuk pil biru muda. Dua panel putih di bawah kartu mempertahankan posisi dan rasio 60:40. Panel profil memuat tombol `Keluar` dan bagian cadangan untuk Admin.
 ### 38.3 Data Barang
 
 ```text

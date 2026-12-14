@@ -286,17 +286,22 @@ public class MainFrame extends JFrame {
         brand.setBorder(BorderFactory.createEmptyBorder(0, UiSpacing.SM, UiSpacing.SM, UiSpacing.SM));
         JLabel logo = new JLabel(ImageUtil.logo(UIScale.scale(UiSpacing.LOGO_SIDEBAR_SIZE)));
         logo.getAccessibleContext().setAccessibleName("Logo Sistem Inventaris Bengkel");
+        RoundedPanel logoSurface = new RoundedPanel(UiColors.SIDEBAR_ACTIVE, UiMetrics.FORM_RADIUS);
+        logoSurface.setShadow(false);
+        logoSurface.setOutline(null);
+        logoSurface.setLayout(new BorderLayout());
+        logoSurface.add(logo);
         JPanel brandText = new JPanel(new GridLayout(0, 1, 0, 0));
         brandText.setOpaque(false);
         JLabel appName = new JLabel("Inventaris Bengkel");
         appName.setFont(UiTypography.SIDEBAR_TITLE);
-        appName.setForeground(UiColors.TEXT_PRIMARY);
+        appName.setForeground(UiColors.SIDEBAR_TEXT);
         JLabel appCaption = new JLabel("Sistem Bengkel");
         appCaption.setFont(UiTypography.SMALL);
         appCaption.setForeground(UiColors.SIDEBAR_MUTED);
         brandText.add(appName);
         brandText.add(appCaption);
-        brand.add(logo, BorderLayout.WEST);
+        brand.add(logoSurface, BorderLayout.WEST);
         brand.add(brandText, BorderLayout.CENTER);
         sidebar.add(brand, BorderLayout.NORTH);
 
@@ -311,7 +316,7 @@ public class MainFrame extends JFrame {
                 if (operator && !List.of("RINGKASAN", "TRANSAKSI", "DATA MASTER").contains(item.label())) continue;
                 JLabel heading = new JLabel(item.label());
                 heading.setFont(UiTypography.SIDEBAR_GROUP);
-                heading.setForeground(UiColors.SIDEBAR_GROUP);
+                heading.setForeground(UiColors.SIDEBAR_MUTED);
                 heading.setBorder(BorderFactory.createEmptyBorder(UIScale.scale(UiSpacing.SIDEBAR_GROUP_GAP), UIScale.scale(UiSpacing.SM), UIScale.scale(UiSpacing.XS), 0));
                 heading.setAlignmentX(LEFT_ALIGNMENT);
                 groups.add(heading);
