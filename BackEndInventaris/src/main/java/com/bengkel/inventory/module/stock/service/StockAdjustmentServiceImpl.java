@@ -98,14 +98,18 @@ public class StockAdjustmentServiceImpl implements StockAdjustmentService {
     @Override
     public String exportMovements(Long productId, Long categoryId, MovementType type, LocalDate startDate, LocalDate endDate) {
         validatePeriod(startDate,endDate);
-        List<StockMovementResponse> rows=movementRepository.findAll(
+        List<StockMovement> rows=movementRepository.findAll(
                 StockMovementSpecifications.filter(productId,categoryId,type,start(startDate),endExclusive(endDate)),
-                Sort.by(Sort.Direction.DESC,"tanggal")).stream().map(mapper::toResponse).toList();
+                Sort.by(Sort.Direction.DESC,"tanggal"));
         StringBuilder csv=new StringBuilder("tanggal,kodeBarang,namaBarang,tipe,sumberId,jumlah,masuk,keluar,stokSebelum,stokSesudah,username\r\n");
-        for(StockMovementResponse r:rows) csv.append(r.tanggal()).append(',').append(CsvField.quote(r.kodeBarang())).append(',')
-                .append(CsvField.quote(r.namaBarang())).append(',').append(r.tipe()).append(',').append(r.sumberId()==null?"":r.sumberId())
-                .append(',').append(r.jumlah()).append(',').append(r.masuk()).append(',').append(r.keluar()).append(',')
-                .append(r.stokSebelum()).append(',').append(r.stokSesudah()).append(',').append(CsvField.quote(r.username())).append("\r\n");
+        for (StockMovement movement : rows) {
+            StockMovementResponse row = mapper.toResponse(movement);
+            csv.append(row.tanggal()).append(',').append(CsvField.quote(row.kodeBarang())).append(',')
+                    .append(CsvField.quote(row.namaBarang())).append(',').append(row.tipe()).append(',')
+                    .append(row.sumberId() == null ? "" : row.sumberId()).append(',').append(row.jumlah()).append(',')
+                    .append(row.masuk()).append(',').append(row.keluar()).append(',').append(row.stokSebelum()).append(',')
+                    .append(row.stokSesudah()).append(',').append(CsvField.quote(row.username())).append("\r\n");
+        }
         return csv.toString();
     }
     private SortOrder validate(int page, int size, String sort) {
