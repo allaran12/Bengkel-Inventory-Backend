@@ -20,6 +20,9 @@
         <java.version>17</java.version>
         <testcontainers.version>1.21.3</testcontainers.version>
         <jjwt.version>0.12.6</jjwt.version>
+        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <tomcat.version>10.1.59</tomcat.version>
+        <log4j2.version>2.25.5</log4j2.version>
     </properties>
 
     <dependencies>
