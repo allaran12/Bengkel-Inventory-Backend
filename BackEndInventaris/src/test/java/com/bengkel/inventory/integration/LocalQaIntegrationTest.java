@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
@@ -36,6 +37,8 @@ class LocalQaIntegrationTest {
     @TempDir static java.nio.file.Path files;
     @Autowired TestRestTemplate http;
     @Autowired JdbcTemplate jdbc;
+    @Autowired @Qualifier("requestMappingHandlerMapping")
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping mappings;
     @Autowired com.bengkel.inventory.security.JwtTokenProvider jwt;
     private static final String PASSWORD = java.util.UUID.randomUUID().toString();
 
@@ -56,7 +59,20 @@ class LocalQaIntegrationTest {
     @Test
     void transactionsAndRestorePreserveInvariantsInIsolatedDatabase() throws Exception {
         assertThat(jdbc.queryForObject("SELECT DATABASE()", String.class)).isEqualTo("bengkel_test");
-        assertThat(call("GET", "/products", null, null).getStatusCode().value()).isEqualTo(401);
+        int endpoints = 0;
+        for (var mapping : mappings.getHandlerMethods().entrySet()) {
+            if (!mapping.getValue().getBeanType().getPackageName().startsWith("com.bengkel.inventory")) continue;
+            for (String path : mapping.getKey().getPatternValues()) {
+                for (var method : mapping.getKey().getMethodsCondition().getMethods()) {
+                    if (path.equals("/api/auth/login")) continue;
+                    String concrete = path.substring(4).replace("{id}", "1");
+                    assertThat(call(method.name(), concrete, null, null).getStatusCode().value())
+                            .as("%s %s", method, path).isEqualTo(401);
+                    endpoints++;
+                }
+            }
+        }
+        assertThat(endpoints).isEqualTo(29);
         assertThat(call("POST", "/auth/login", Map.of("username", "admin", "password", "invalid"), null)
                 .getStatusCode().value()).isEqualTo(401);
         String token = login("admin");
@@ -99,13 +115,62 @@ class LocalQaIntegrationTest {
                 OR s.total_keuntungan <> (SELECT SUM(d.keuntungan) FROM sale_details d WHERE d.sale_id=s.id)
             """, Integer.class);
         assertThat(failures).isZero();
+        assertThat(jdbc.queryForObject("""
+            SELECT COUNT(*) FROM purchases p
+            WHERE p.total <> (SELECT SUM(d.subtotal) FROM purchase_details d WHERE d.purchase_id=p.id)
+            """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+            SELECT COUNT(*) FROM stock_movements m WHERE CASE m.tipe
+                WHEN 'PURCHASE_IN' THEN NOT EXISTS (SELECT 1 FROM purchases p WHERE p.id=m.sumber_id)
+                WHEN 'SALE_OUT' THEN NOT EXISTS (SELECT 1 FROM sales s WHERE s.id=m.sumber_id)
+                ELSE NOT EXISTS (SELECT 1 FROM stock_adjustments a WHERE a.id=m.sumber_id) END
+            """, Integer.class)).isZero();
         Integer sales = jdbc.queryForObject("SELECT COUNT(*) FROM sales", Integer.class);
         Integer movements = jdbc.queryForObject("SELECT COUNT(*) FROM stock_movements", Integer.class);
         assertThat(sales).isEqualTo(21);
         assertThat(movements).isEqualTo(23);
         System.out.printf("QA invariants: sales=%d movements=%d stock=%d discrepancies=0%n", sales, movements, stock(id));
+        if ("true".equals(System.getenv("QA_LOAD"))) verifyLargeDataset(category, token);
         assertThat(call("POST", "/auth/logout", null, token).getStatusCode().value()).isEqualTo(200);
         assertThat(call("GET", "/products", null, token).getStatusCode().value()).isEqualTo(401);
+    }
+
+    private void verifyLargeDataset(long category, String token) {
+        long admin = jdbc.queryForObject("SELECT id FROM users WHERE username='admin'", Long.class);
+        String digits = "WITH d(n) AS (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 "
+                + "UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 "
+                + "UNION ALL SELECT 8 UNION ALL SELECT 9) ";
+        jdbc.update("INSERT INTO products (kode_barang,nama_barang,category_id,satuan) " + digits + """
+            SELECT CONCAT('LOAD-', a.n,b.n,c.n,e.n), CONCAT('Barang QA ',a.n,b.n,c.n,e.n), ?, 'pcs'
+            FROM d a CROSS JOIN d b CROSS JOIN d c CROSS JOIN d e
+            """, category);
+        jdbc.update("INSERT INTO stock_adjustments (product_id,stok_sistem,stok_fisik,selisih,alasan,tanggal,created_by) "
+                + digits + """
+            SELECT p.id, MOD(d.n,2), 1-MOD(d.n,2), 1-2*MOD(d.n,2), 'Data kapasitas QA',
+                   DATE_ADD(CURRENT_DATE, INTERVAL d.n SECOND), ?
+            FROM products p CROSS JOIN d WHERE p.kode_barang LIKE 'LOAD-%'
+            """, admin);
+        jdbc.update("""
+            INSERT INTO stock_movements (product_id,tipe,sumber_id,jumlah,stok_sebelum,stok_sesudah,tanggal,created_by)
+            SELECT product_id, IF(selisih > 0, 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT'), id,
+                   ABS(selisih), stok_sistem, stok_fisik, tanggal, created_by
+            FROM stock_adjustments WHERE alasan='Data kapasitas QA'
+            """);
+        for (String route : List.of("/products?size=20", "/dashboard/summary", "/reports/stock?size=20",
+                "/stock-movements?size=20", "/stock-movements?format=csv")) {
+            long start = System.nanoTime();
+            if (route.endsWith("format=csv")) {
+                var headers = new HttpHeaders();
+                headers.setBearerAuth(token);
+                var response = http.exchange("/api" + route, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+                assertThat(response.getStatusCode().value()).isEqualTo(200);
+                assertThat(response.getBody().lines().count()).isEqualTo(100024);
+            } else {
+                assertThat(call("GET", route, null, token).getStatusCode().value()).isEqualTo(200);
+            }
+            System.out.printf("QA capacity %s elapsed=%dms%n", route,
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+        }
     }
 
     private List<Integer> parallelSales(int count, long id, String date, int quantity, String token) throws Exception {
