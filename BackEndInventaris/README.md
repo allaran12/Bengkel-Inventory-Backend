@@ -2,6 +2,8 @@
 
 Backend memakai Java 21, Spring Boot 3.5.16, MySQL 8.0.16+, dan Flyway. Schema dibuat oleh Flyway; Hibernate hanya memvalidasinya (`ddl-auto=validate`).
 
+Lihat [panduan keamanan operasional](../SECURITY.md) untuk pengaturan akun database, loopback, dan pemulihan.
+
 ## Persiapan database
 
 1. Buat database kosong bernama `bengkel_inventory` dengan charset `utf8mb4`.
