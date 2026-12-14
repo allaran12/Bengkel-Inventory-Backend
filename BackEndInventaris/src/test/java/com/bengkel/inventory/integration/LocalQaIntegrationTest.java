@@ -1,15 +1,21 @@
 package com.bengkel.inventory.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -34,7 +40,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @ActiveProfiles("test")
 @EnabledIfEnvironmentVariable(named = "QA_DB_URL", matches = "jdbc:mysql://127[.]0[.]0[.]1:[0-9]+/bengkel_test(?:[?].*)?")
 class LocalQaIntegrationTest {
-    @TempDir static java.nio.file.Path files;
+    @TempDir static Path files;
     @Autowired TestRestTemplate http;
     @Autowired JdbcTemplate jdbc;
     @Autowired @Qualifier("requestMappingHandlerMapping")
@@ -78,7 +84,10 @@ class LocalQaIntegrationTest {
         String token = login("admin");
         jdbc.update("INSERT INTO users (username,password_hash,role_id,status) SELECT ?,?,id,'ACTIVE' FROM roles WHERE nama_role='OPERATOR'",
                 "qa_operator", new BCryptPasswordEncoder(10).encode(PASSWORD));
-        assertThat(call("POST", "/backups", null, login("qa_operator")).getStatusCode().value()).isEqualTo(403);
+        String operator = login("qa_operator");
+        assertThat(call("POST", "/backups", null, operator).getStatusCode().value()).isEqualTo(403);
+        assertThat(call("POST", "/backups/restore", Map.of("filename", "bengkel_inventory_20000101_000000.sql"),
+                operator).getStatusCode().value()).isEqualTo(403);
 
         long category = create("/categories", Map.of("namaKategori", "Oli QA"), token).path("id").asLong();
         long supplier = create("/suppliers", Map.of("namaSupplier", "Supplier QA"), token).path("id").asLong();
@@ -130,9 +139,59 @@ class LocalQaIntegrationTest {
         assertThat(sales).isEqualTo(21);
         assertThat(movements).isEqualTo(23);
         System.out.printf("QA invariants: sales=%d movements=%d stock=%d discrepancies=0%n", sales, movements, stock(id));
+        verifyFailedRestoreRecoversOriginalState(filename, token);
         if ("true".equals(System.getenv("QA_LOAD"))) verifyLargeDataset(category, token);
+        verifyConcurrentSaleAndAdjustment(id, date, token);
         assertThat(call("POST", "/auth/logout", null, token).getStatusCode().value()).isEqualTo(200);
         assertThat(call("GET", "/products", null, token).getStatusCode().value()).isEqualTo(401);
+    }
+
+    private void verifyConcurrentSaleAndAdjustment(long id, String date, String token) throws Exception {
+        create("/stock-adjustments", Map.of("productId", id, "stokFisik", 5, "alasan", "Awal uji paralel"), token);
+        assertThat(parallelRequests(List.of(
+                () -> sell(id, date, 3, token),
+                () -> call("POST", "/stock-adjustments", Map.of("productId", id, "stokFisik", 8,
+                        "alasan", "Penyesuaian paralel"), token).getStatusCode().value())))
+                .containsExactly(201, 201);
+        int finalStock = stock(id);
+        assertThat(finalStock).isIn(5, 8);
+        assertThat(jdbc.queryForObject("""
+            SELECT SUM(stok_sesudah - stok_sebelum) FROM stock_movements WHERE product_id=?
+            """, Integer.class, id)).isEqualTo(finalStock);
+        System.out.printf("QA parallel sale and adjustment: stock=%d, movement balance=%d%n", finalStock, finalStock);
+    }
+
+    private void verifyFailedRestoreRecoversOriginalState(String filename, String token) throws Exception {
+        String categoryName = "Kategori sebelum pemulihan gagal";
+        create("/categories", Map.of("namaKategori", categoryName), token);
+        String damagedFilename = "bengkel_inventory_20000101_000000.sql";
+        Path backups = files.resolve("backup");
+        String dump = Files.readString(backups.resolve(filename));
+        int footer = dump.lastIndexOf("-- Dump completed on ");
+        assertThat(footer).isPositive();
+        String pause = "SELECT SLEEP(20)";
+        Files.writeString(backups.resolve(damagedFilename),
+                dump.substring(0, footer) + pause + ";\n" + dump.substring(footer));
+
+        var restoring = CompletableFuture.supplyAsync(() ->
+                call("POST", "/backups/restore", Map.of("filename", damagedFilename), token));
+        long session = await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForList("""
+                SELECT ID FROM information_schema.PROCESSLIST
+                WHERE DB = DATABASE() AND USER = SUBSTRING_INDEX(CURRENT_USER(), '@', 1) AND INFO = ?
+                """, Long.class, pause).stream().findFirst().orElse(null), id -> id != null);
+        try {
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM categories WHERE nama_kategori=?",
+                    Integer.class, categoryName)).isZero();
+            assertThat(call("GET", "/products", null, token).getStatusCode().value()).isEqualTo(409);
+        } finally {
+            jdbc.execute("KILL CONNECTION " + session);
+        }
+        var response = restoring.get(15, TimeUnit.SECONDS);
+        assertThat(response.getStatusCode().value()).isEqualTo(500);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM categories WHERE nama_kategori=?",
+                Integer.class, categoryName)).isEqualTo(1);
+        assertThat(response.getBody().path("message").asText()).contains("keadaan sebelum pemulihan");
+        assertThat(call("GET", "/products", null, token).getStatusCode().value()).isEqualTo(200);
     }
 
     private void verifyLargeDataset(long category, String token) {
@@ -174,16 +233,25 @@ class LocalQaIntegrationTest {
     }
 
     private List<Integer> parallelSales(int count, long id, String date, int quantity, String token) throws Exception {
-        var executor = Executors.newFixedThreadPool(count);
+        var sales = java.util.Collections.<Callable<Integer>>nCopies(count, () -> sell(id, date, quantity, token));
+        return parallelRequests(sales);
+    }
+
+    private int sell(long id, String date, int quantity, String token) {
+        return call("POST", "/sales", Map.of("tanggal", date, "items",
+                List.of(Map.of("productId", id, "jumlah", quantity, "hargaJual", 18000))), token)
+                .getStatusCode().value();
+    }
+
+    private List<Integer> parallelRequests(List<Callable<Integer>> requests) throws Exception {
+        var executor = Executors.newFixedThreadPool(requests.size());
         var start = new CountDownLatch(1);
         try {
             var results = new ArrayList<java.util.concurrent.Future<Integer>>();
-            for (int i = 0; i < count; i++) {
+            for (var request : requests) {
                 results.add(executor.submit(() -> {
                     if (!start.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("Test start timeout");
-                    return call("POST", "/sales", Map.of("tanggal", date, "items",
-                            List.of(Map.of("productId", id, "jumlah", quantity, "hargaJual", 18000))), token)
-                            .getStatusCode().value();
+                    return request.call();
                 }));
             }
             start.countDown();
