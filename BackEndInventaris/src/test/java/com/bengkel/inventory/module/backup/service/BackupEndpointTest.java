@@ -145,6 +145,27 @@ class BackupEndpointTest {
     }
 
     @Test
+    void restore_keepsSafetyBackupAndReportsManualRecoveryWhenBothImportsFail() throws Exception {
+        authenticate("ADMIN");
+        Path source = Files.writeString(directory.resolve(FILENAME), DUMP);
+        stubDump();
+        doThrow(new IOException("import failed")).when(mysql).restore(any());
+
+        var result = mvc.perform(restore(FILENAME)).andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andReturn().getResponse().getContentAsString();
+        String message = json.readTree(result).path("message").asText();
+        assertThat(message).contains("Pemulihan otomatis juga gagal");
+        Path safety = directory.resolve(message.substring(message.lastIndexOf(' ') + 1));
+        assertThat(safety).isNotEqualTo(source).hasContent(DUMP);
+        var steps = inOrder(mysql, audit);
+        steps.verify(mysql).dump(any());
+        steps.verify(mysql).restore(source);
+        steps.verify(mysql).restore(safety);
+        steps.verify(audit).record(eq(AuditAction.RESTORE), eq("backups"), isNull(), eq(message));
+    }
+
+    @Test
     void restore_blocksSalesDuringSafetyBackupAndImport() throws Exception {
         authenticate("ADMIN");
         Files.writeString(directory.resolve(FILENAME), DUMP);

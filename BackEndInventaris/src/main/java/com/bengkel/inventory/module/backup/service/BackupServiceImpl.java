@@ -74,10 +74,7 @@ public class BackupServiceImpl implements BackupService {
             try {
                 mysql.restore(source);
             } catch (IOException | InterruptedException exception) {
-                log.info("BACKUP {}", safetyMessage);
-                tryRecord(AuditAction.BACKUP, safetyMessage);
-                String message = "Pemulihan gagal. Cadangan pengaman: " + safety.filename();
-                throw processFailure(AuditAction.RESTORE, message, exception);
+                throw recoverFromFailedRestore(safety, safetyMessage, exception);
             }
             // The import replaces audit_logs too, so record both events after it finishes.
             record(AuditAction.BACKUP, safetyMessage);
@@ -85,6 +82,30 @@ public class BackupServiceImpl implements BackupService {
             return selected;
         } finally {
             operation.unlock();
+        }
+    }
+
+    private BusinessException recoverFromFailedRestore(BackupResponse safety, String safetyMessage,
+            Exception importFailure) {
+        String result;
+        boolean interrupted = importFailure instanceof InterruptedException;
+        try {
+            mysql.restore(directory.resolve(safety.filename()));
+            result = "Database dikembalikan ke keadaan sebelum pemulihan";
+        } catch (IOException | InterruptedException recoveryFailure) {
+            interrupted |= recoveryFailure instanceof InterruptedException;
+            log.error("Pemulihan dari cadangan pengaman {} gagal ({})", safety.filename(), recoveryFailure.getMessage());
+            result = "Pemulihan otomatis juga gagal. Hentikan penggunaan dan lakukan pemulihan manual";
+        }
+        try {
+            log.info("BACKUP {}", safetyMessage);
+            tryRecord(AuditAction.BACKUP, safetyMessage);
+            String message = "Pemulihan gagal. " + result + ". Cadangan pengaman: " + safety.filename();
+            return processFailure(AuditAction.RESTORE, message, importFailure);
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
     }
 

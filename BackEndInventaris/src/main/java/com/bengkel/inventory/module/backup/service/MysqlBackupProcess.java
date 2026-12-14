@@ -36,7 +36,7 @@ class MysqlBackupProcess {
 
     void restore(Path source) throws IOException, InterruptedException {
         URI server = server();
-        run(server, backup.mysqlPath(), List.of("--binary-mode", "--local-infile=0",
+        run(server, backup.mysqlPath(), List.of("--binary-mode", "--skip-reconnect", "--local-infile=0",
                 "--database=" + server.getPath().substring(1)),
                 ProcessBuilder.Redirect.from(source.toFile()), ProcessBuilder.Redirect.DISCARD);
     }
