@@ -10,7 +10,7 @@ Gunakan [contoh environment](BackEndInventaris/.env.example) dan simpan nilai ny
     bash mvnw clean verify
     java -Duser.timezone=Asia/Jakarta -jar target/bengkel-inventory-backend-1.0.0-SNAPSHOT.jar
 
-Di PowerShell, gunakan `.\mvnw.cmd clean verify` dan kutip argumen `"-Duser.timezone=Asia/Jakarta"`. Jalankan client dari `SistemInventarisClient` dengan `mvn compile exec:java`. Pilih `http://localhost:8080` di layar Login untuk mode satu komputer.
+Di PowerShell, gunakan `.\mvnw.cmd clean verify` dan kutip argumen `"-Duser.timezone=Asia/Jakarta"`. Jalankan `mvn compile exec:java` dari root clone client. Pilih `http://localhost:8080` di layar Login untuk mode satu komputer. [Repo client Java Swing](https://github.com/allaran12/Bengkel-Inventory-Client)
 
 ## Akun database
 

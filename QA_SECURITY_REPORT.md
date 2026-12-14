@@ -40,7 +40,7 @@ Register mencatat **3 Critical, 4 High, 6 Medium, dan 1 Low**. Tingkat pada regi
 ### Perintah verifikasi
 
 - Backend `cd BackEndInventaris && bash mvnw -B -Duser.timezone=Asia/Jakarta clean verify` dengan env MySQL native dan `QA_LOAD=true`. Hasil 71 terdeteksi, 31 lulus, 40 dilewati karena Testcontainers memerlukan Docker, 0 gagal. Uji opt-in berjalan dalam build ini.
-- Client `cd SistemInventarisClient && mvn -B clean verify`. Hasil 11 lulus, 0 dilewati, 0 gagal.
+- Client `mvn -B clean verify` dari root proyek Maven. Hasil 11 lulus, 0 dilewati, 0 gagal. [Repo client Java Swing](https://github.com/allaran12/Bengkel-Inventory-Client)
 - MySQL terisolasi `bash mvnw -B -Duser.timezone=Asia/Jakarta -Dtest=LocalQaIntegrationTest test`. Isi env sesuai [panduan pengujian](SECURITY.md). Set `QA_LOAD=true` untuk menyertakan fixture kapasitas.
 - Suite MySQL 8.0.46 native `bash mvnw -B -Duser.timezone=Asia/Jakarta clean verify` pada salinan sementara backend. Hasil 71 lulus, 0 dilewati, 0 gagal. Untuk tujuh kelas integrasi berbasis Docker, salinan menggunakan JDBC loopback ke skema uji baru per kelas dan melepas anotasi Testcontainers. Isi skenario dan assertion dipertahankan. Jalur orkestrasi Docker dan image 8.0.36 masih memerlukan verifikasi tersendiri.
 - Startup tanpa konfigurasi `env -i APP_PROFILE=prod "$JAVA_BIN" -jar "$BACKEND_JAR" --server.port=0`. Ulangi dengan `JWT_SECRET` sintetis untuk memeriksa kegagalan datasource. Kedua proses keluar dengan status gagal sebelum membuka listener.
