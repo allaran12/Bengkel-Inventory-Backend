@@ -48,7 +48,7 @@ class ReportIntegrationTest {
         jdbc.update("INSERT INTO purchase_details(purchase_id,product_id,jumlah,harga_beli,subtotal) VALUES (?,?,1,100,100)",purchase,product);
         jdbc.update("INSERT INTO sales(nomor_transaksi,tanggal,total,total_modal,total_keuntungan,status,created_by) VALUES ('PJ-20261211-000001','2026-12-11 11:00:00',150,100,50,'COMPLETED',1)");
         Long sale=jdbc.queryForObject("SELECT id FROM sales WHERE nomor_transaksi='PJ-20261211-000001'",Long.class);
-        jdbc.update("INSERT INTO sale_details(sale_id,product_id,jumlah,harga_jual,harga_modal,subtotal,keuntungan) VALUES (?,?,1,150,100,150,50)",sale,product);
+        jdbc.update("INSERT INTO sale_details(sale_id,product_id,jumlah,harga_jual,harga_modal,subtotal,keuntungan,total_modal) VALUES (?,?,1,150,100,150,50,100)",sale,product);
         jdbc.update("INSERT INTO price_histories(product_id,tipe_harga,harga_lama,harga_baru,sumber_id,tanggal) VALUES (?,'BELI',90,100,?,'2026-12-11 10:00:00')",product,purchase);
         token=login();
     }

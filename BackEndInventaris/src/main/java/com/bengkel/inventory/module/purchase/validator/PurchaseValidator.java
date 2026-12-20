@@ -13,8 +13,16 @@ public class PurchaseValidator {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Pembelian minimal berisi satu barang");
         }
         var productIds = new HashSet<Long>();
-        for (int index = 0; index < request.items().size(); index++) {
-            if (!productIds.add(request.items().get(index).productId())) {
+        for (var item : request.items()) {
+            if ((item.productId() == null) == (item.barangBaru() == null)) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "Pilih barang yang ada atau isi satu barcode baru.");
+            }
+            if (item.hargaGrosir() == null && item.hargaBeli() == null) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Total harga grosir wajib diisi.");
+            }
+            if (item.barangBaru() != null) continue;
+            if (!productIds.add(item.productId())) {
                 throw new BusinessException(ErrorCode.INVALID_TRANSACTION,
                         "Barang yang sama tidak boleh dicatat dua kali. Gabungkan jumlahnya.");
             }

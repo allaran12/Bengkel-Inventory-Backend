@@ -30,6 +30,9 @@ public class Purchase {
     private Long id;
     @Column(name = "nomor_transaksi", nullable = false, unique = true, length = 25)
     private String nomorTransaksi;
+    @Column(length = 32, unique = true, updatable = false)
+    @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.CHAR)
+    private String referensi;
     @Column(nullable = false)
     private LocalDateTime tanggal;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "supplier_id", nullable = false)
@@ -45,7 +48,8 @@ public class Purchase {
 
     protected Purchase() { }
 
-    public Purchase(Supplier supplier, LocalDateTime tanggal, User createdBy) {
+    public Purchase(Supplier supplier, LocalDateTime tanggal, User createdBy, String referensi) {
+        this.referensi = referensi;
         this.nomorTransaksi = "PENDING-" + Long.toUnsignedString(ThreadLocalRandom.current().nextLong(), 36);
         this.supplier = supplier;
         this.tanggal = tanggal;

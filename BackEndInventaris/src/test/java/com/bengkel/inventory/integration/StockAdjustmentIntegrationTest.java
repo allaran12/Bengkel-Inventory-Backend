@@ -69,15 +69,12 @@ class StockAdjustmentIntegrationTest {
         token = login();
     }
 
-    @Test void create_positiveDifference_setsPhysicalStockAndRecordsAdjustmentIn() throws Exception {
-        String body = create(7, "Stok opname rutin").andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.stokSistem").value(5)).andExpect(jsonPath("$.data.stokFisik").value(7))
-                .andExpect(jsonPath("$.data.selisih").value(2)).andReturn().getResponse().getContentAsString();
-        Long adjustmentId = json(body).path("data").path("id").asLong();
-        assertEquals(7, scalar("SELECT stok FROM products WHERE id=?", productId));
-        assertEquals(1, scalar("SELECT COUNT(*) FROM stock_adjustments WHERE id=? AND stok_sistem=5 AND stok_fisik=7 AND selisih=2", adjustmentId));
-        assertEquals(1, scalar("SELECT COUNT(*) FROM stock_movements WHERE tipe='ADJUSTMENT_IN' AND sumber_id=? AND jumlah=2 AND stok_sebelum=5 AND stok_sesudah=7", adjustmentId));
-        assertEquals(1, scalar("SELECT COUNT(*) FROM audit_logs WHERE aksi='STOCK_ADJUSTMENT' AND entitas='stock_adjustments' AND entitas_id=?", adjustmentId));
+    @Test void create_positiveDifference_requiresPurchase() throws Exception {
+        create(7, "Stok opname rutin").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_TRANSACTION"));
+        assertEquals(5, scalar("SELECT stok FROM products WHERE id=?", productId));
+        assertEquals(0, scalar("SELECT COUNT(*) FROM stock_adjustments"));
+        assertEquals(0, scalar("SELECT COUNT(*) FROM stock_movements"));
     }
 
     @Test void create_negativeDifference_recordsAdjustmentOut() throws Exception {
@@ -112,7 +109,7 @@ class StockAdjustmentIntegrationTest {
     }
 
     @Test void listAdjustmentsAndMovements_supportFiltersAndPagination() throws Exception {
-        String body = create(7, "Stok opname rutin").andExpect(status().isCreated())
+        String body = create(3, "Stok opname rutin").andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String adjustmentDate = LocalDateTime.parse(json(body).path("data").path("tanggal").asText())
                 .toLocalDate().toString();
@@ -123,10 +120,10 @@ class StockAdjustmentIntegrationTest {
                 .andExpect(jsonPath("$.data.content[0].alasan").value("Stok opname rutin"));
         mvc.perform(get("/api/stock-movements").header("Authorization", "Bearer " + token)
                         .param("productId", productId.toString()).param("categoryId", categoryId.toString())
-                        .param("tipe", "ADJUSTMENT_IN").param("sort", "tanggal,desc"))
+                        .param("tipe", "ADJUSTMENT_OUT").param("sort", "tanggal,desc"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1))
-                .andExpect(jsonPath("$.data.content[0].masuk").value(2))
-                .andExpect(jsonPath("$.data.content[0].keluar").value(0));
+                .andExpect(jsonPath("$.data.content[0].masuk").value(0))
+                .andExpect(jsonPath("$.data.content[0].keluar").value(2));
     }
 
     private org.springframework.test.web.servlet.ResultActions create(int physicalStock, String reason) throws Exception {

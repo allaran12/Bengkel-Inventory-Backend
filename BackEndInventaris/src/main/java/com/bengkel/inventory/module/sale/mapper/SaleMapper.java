@@ -18,6 +18,6 @@ public class SaleMapper {
                 .map(detail -> new SaleDetailItemResponse(detail.getProduct().getId(),
                         detail.getProduct().getKodeBarang(), detail.getProduct().getNamaBarang(),
                         detail.getProduct().getSatuan(), detail.getJumlah(), detail.getHargaJual(),
-                        detail.getHargaModal(), detail.getSubtotal(), detail.getKeuntungan())).toList());
+                        detail.getHargaModal(), detail.getSubtotal(), detail.getKeuntungan(), detail.getTotalModal())).toList(), sale.getCreatedBy().getUsername());
     }
 }

@@ -20,6 +20,6 @@ public class PurchaseMapper {
                 purchase.getStatus(), purchase.getDetails().stream().map(detail -> new PurchaseDetailItemResponse(
                         detail.getProduct().getId(), detail.getProduct().getKodeBarang(),
                         detail.getProduct().getNamaBarang(), detail.getProduct().getSatuan(), detail.getJumlah(),
-                        detail.getHargaBeli(), detail.getSubtotal())).toList());
+                        detail.getHargaBeli(), detail.getSubtotal())).toList(), purchase.getCreatedBy().getUsername());
     }
 }

@@ -56,7 +56,7 @@ class MysqlBackupProcess {
             ProcessBuilder builder = new ProcessBuilder(executable, "--defaults-extra-file=" + options);
             builder.command().addAll(args);
             builder.environment().keySet().removeAll(List.of("DB_PASSWORD", "MYSQL_PWD", "JWT_SECRET",
-                    "ADMIN_PASSWORD_HASH"));
+                    "ADMIN_PASSWORD_HASH", "BENGKEL_OWNER_PASSWORD_HASH"));
             Process process = builder.redirectInput(input).redirectOutput(output)
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             try {

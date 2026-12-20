@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class BackupServiceImpl implements BackupService {
     private static final long MAX_BACKUP_BYTES = 1024L * 1024 * 1024;
+    static final String SCHEMA_MARKER = "-- Bengkel Inventory schema V5";
     private static final int MARKER_WINDOW = 1024;
     private static final Pattern FILENAME = Pattern.compile("bengkel_inventory_[0-9]{8}_[0-9]{6}\\.sql");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss");
@@ -128,6 +129,7 @@ public class BackupServiceImpl implements BackupService {
         Path partial = Files.createTempFile(directory, ".inventory-", ".partial");
         try {
             mysql.dump(partial);
+            Files.writeString(partial, "\n" + SCHEMA_MARKER + "\n", java.nio.file.StandardOpenOption.APPEND);
             long size = Files.size(partial);
             validateDump(partial, size);
             Instant createdAt = Files.getLastModifiedTime(partial).toInstant();
@@ -163,6 +165,10 @@ public class BackupServiceImpl implements BackupService {
             if ((!header.startsWith("-- MySQL dump") && !header.startsWith("-- MariaDB dump"))
                     || !trailer.lines().anyMatch(line -> line.startsWith("-- Dump completed on "))) {
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, "File cadangan MySQL tidak lengkap atau tidak valid");
+            }
+            if (!trailer.lines().anyMatch(SCHEMA_MARKER::equals)) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "Versi cadangan berbeda. Pulihkan dan migrasikan di database terpisah dahulu.");
             }
         } catch (IOException exception) {
             throw processFailure(AuditAction.RESTORE, "File cadangan tidak dapat dibaca", exception);

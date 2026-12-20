@@ -28,6 +28,9 @@ public class Sale {
     private Long id;
     @Column(name = "nomor_transaksi", nullable = false, unique = true, length = 25)
     private String nomorTransaksi;
+    @Column(length = 32, unique = true, updatable = false)
+    @org.hibernate.annotations.JdbcTypeCode(java.sql.Types.CHAR)
+    private String referensi;
     @Column(nullable = false)
     private LocalDateTime tanggal;
     @Column(nullable = false, precision = 15, scale = 2)
@@ -45,7 +48,8 @@ public class Sale {
 
     protected Sale() { }
 
-    public Sale(LocalDateTime tanggal, User createdBy) {
+    public Sale(LocalDateTime tanggal, User createdBy, String referensi) {
+        this.referensi = referensi;
         this.nomorTransaksi = "PENDING-" + Long.toUnsignedString(ThreadLocalRandom.current().nextLong(), 36);
         this.tanggal = tanggal;
         this.createdBy = createdBy;

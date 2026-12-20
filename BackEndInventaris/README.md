@@ -10,7 +10,7 @@ Lihat [panduan keamanan operasional](../SECURITY.md) untuk pengaturan akun datab
 2. Siapkan MySQL 8.0.16 atau lebih baru dan akun database untuk aplikasi.
 3. Salin `.env.example` menjadi `.env`, lalu ekspor variabelnya ke environment proses Java. Spring Boot tidak membaca file `.env` secara otomatis.
 4. Isi `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, dan `ADMIN_PASSWORD_HASH`. Buat `JWT_SECRET` Base64 acak minimal 32 byte dan buat hash BCrypt dari password bootstrap unik yang dipilih administrator.
-5. Pastikan MySQL dapat diakses. Saat aplikasi mulai, Flyway menjalankan migration V1 dan V2; `ddl-auto=validate` memeriksa skema setelah migration.
+5. Pastikan MySQL dapat diakses. Saat aplikasi mulai, Flyway menjalankan migration sampai V5; `ddl-auto=validate` memeriksa skema setelah migration.
 
 `ADMIN_PASSWORD_HASH` harus berupa hash BCrypt. Contoh membuat hash memakai JShell setelah dependency project tersedia:
 
@@ -41,6 +41,7 @@ Pilih password bootstrap unik di prompt, lalu salin hanya hasil hash ke `ADMIN_P
 | `SERVER_PORT` | Port HTTP, default `8080` |
 | `BACKUP_DIR` | Direktori backup server |
 | `MYSQLDUMP_PATH`, `MYSQL_PATH` | Lokasi executable utilitas MySQL |
+| `BENGKEL_OWNER_PASSWORD_HASH` | Hash BCrypt opsional untuk membuat Owner pertama saat startup |
 | `ADMIN_PASSWORD_HASH` | Hash BCrypt password awal Admin untuk Flyway V2 |
 | `JWT_BLACKLIST_FILE` | Lokasi file blacklist token yang bertahan setelah restart, default `./logs/token-blacklist.txt` |
 
@@ -84,14 +85,14 @@ Isi `MYSQLDUMP_PATH` dan `MYSQL_PATH` dengan executable yang sesuai dengan serve
 
 Gunakan `BACKUP_DIR` di luar repositori. Batasi akses tulisnya ke akun backend dan administrator server karena file SQL memuat seluruh data aplikasi. Simpan cadangan dari database dan versi skema yang sama. Minta pengguna lain menghentikan transaksi selama pemulihan. Uji pemulihan di database terpisah terlebih dahulu.
 
-Dengan token Admin di `TOKEN`, buat cadangan lalu gunakan `data.filename` dari respons sebagai nama file pemulihan.
+Gunakan token Admin atau Owner untuk membuat cadangan. Gunakan token Owner di `OWNER_TOKEN` serta `data.filename` untuk pemulihan skema V5.
 
 ```bash
 curl -X POST http://localhost:8080/api/backups \
   -H "Authorization: Bearer $TOKEN"
 
 curl -X POST http://localhost:8080/api/backups/restore \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer $OWNER_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"filename":"bengkel_inventory_20261212_080000.sql"}'
 ```

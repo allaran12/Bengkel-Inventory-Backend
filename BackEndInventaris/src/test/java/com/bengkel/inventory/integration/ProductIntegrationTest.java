@@ -68,6 +68,7 @@ class ProductIntegrationTest {
         jdbcTemplate.update("DELETE FROM categories");
         jdbcTemplate.update("INSERT INTO categories(nama_kategori, status) VALUES ('Oli', 'ACTIVE')");
         categoryId = jdbcTemplate.queryForObject("SELECT id FROM categories WHERE nama_kategori = 'Oli'", Long.class);
+        jdbcTemplate.update("UPDATE users SET role_id=(SELECT id FROM roles WHERE nama_role='OWNER') WHERE username='admin'");
         token = loginAndGetToken();
     }
 
@@ -112,7 +113,7 @@ class ProductIntegrationTest {
     }
 
     @Test
-    void update_ignoresStockAndRecordsHistoryOnlyWhenPriceChanges() throws Exception {
+    void update_ignoresStockAndRejectsPriceChanges() throws Exception {
         String body = createProduct("OLI-001", "Oli Motor", "50000.00", "65000.00", 5);
         Long productId = read(body).path("data").path("id").asLong();
         String unchanged = "{\"namaBarang\":\"Oli Motor\",\"categoryId\":" + categoryId
@@ -126,10 +127,9 @@ class ProductIntegrationTest {
                 + ",\"satuan\":\"botol\",\"hargaBeli\":52000,\"hargaJual\":68000,\"stokMinimum\":5,\"stok\":99}";
         mockMvc.perform(put("/api/products/{id}", productId).header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(changed))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.stok").value(0));
-        assertEquals(2, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM price_histories", Integer.class));
-        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM price_histories WHERE sumber_id IS NOT NULL", Integer.class));
-        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE aksi='PRICE_CHANGE' AND entitas='products'", Integer.class));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TRANSACTION"));
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM price_histories", Integer.class));
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM products WHERE stok<>0 OR harga_beli<>50000", Integer.class));
     }
 
     @Test

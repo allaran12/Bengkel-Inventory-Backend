@@ -7,6 +7,7 @@ import com.bengkel.inventory.exception.BusinessException;
 import com.bengkel.inventory.exception.ErrorCode;
 import com.bengkel.inventory.module.product.dto.ProductCreateRequest;
 import com.bengkel.inventory.module.product.dto.ProductResponse;
+import com.bengkel.inventory.module.product.dto.ProductPricesRequest;
 import com.bengkel.inventory.module.product.dto.ProductStatusRequest;
 import com.bengkel.inventory.module.product.dto.ProductUpdateRequest;
 import com.bengkel.inventory.module.product.service.ProductService;
@@ -54,7 +55,7 @@ public class ProductController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<ApiResponse<ProductResponse>> create(@Valid @RequestBody ProductCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created("Barang berhasil ditambahkan", productService.create(request)));
@@ -71,6 +72,13 @@ public class ProductController {
     public ResponseEntity<ApiResponse<ProductResponse>> update(@PathVariable @Min(1) Long id,
             @Valid @RequestBody ProductUpdateRequest request) {
         return ResponseEntity.ok(ApiResponse.success("Barang berhasil diperbarui", productService.update(id, request)));
+    }
+
+    @PutMapping("/{id}/prices")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<ApiResponse<ProductResponse>> approvePrices(@PathVariable @Min(1) Long id,
+            @Valid @RequestBody ProductPricesRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Harga disetujui", productService.approvePrices(id, request)));
     }
 
     @PatchMapping("/{id}/status")

@@ -15,8 +15,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface SaleRepository extends JpaRepository<Sale, Long>, JpaSpecificationExecutor<Sale> {
+    boolean existsByReferensi(String referensi);
+
     @Override Page<Sale> findAll(Specification<Sale> specification, Pageable pageable);
-    @Override @EntityGraph(attributePaths = {"details", "details.product"})
+    @Override @EntityGraph(attributePaths = {"createdBy", "details", "details.product"})
     Optional<Sale> findById(Long id);
 
     @Query("select d.sale.id, count(d.id) from SaleDetail d where d.sale.id in :ids group by d.sale.id")

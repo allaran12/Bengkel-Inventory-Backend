@@ -83,9 +83,9 @@ class FlywaySchemaIntegrationTest {
         Integer adminCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = 'admin'", Integer.class);
         String adminHash = jdbcTemplate.queryForObject("SELECT password_hash FROM users WHERE username = 'admin'", String.class);
 
-        assertEquals(2, migrationCount);
+        assertEquals(5, migrationCount);
         assertEquals(13, schemaTableCount);
-        assertEquals(2, roleCount);
+        assertEquals(3, roleCount);
         assertEquals(1, adminCount);
         assertTrue(adminHash.startsWith("$2a$"));
         assertTrue(new BCryptPasswordEncoder().matches(TEMPORARY_PASSWORD, adminHash));

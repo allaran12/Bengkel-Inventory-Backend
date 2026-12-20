@@ -47,6 +47,7 @@ class SaleServiceImplTest {
                 new BigDecimal("150.00"), 0);
         ReflectionTestUtils.setField(product, "id", 7L);
         product.setStok(5);
+        product.approvePrices(new BigDecimal("150.00"), new BigDecimal("140.00"));
     }
 
     @Test
@@ -62,13 +63,13 @@ class SaleServiceImplTest {
         var response = service.create(new SaleCreateRequest(LocalDateTime.of(2026, 12, 11, 10, 30),
                 List.of(new SaleItemRequest(7L, 2, new BigDecimal("140.00")))));
 
-        assertEquals("PJ-20261211-000042", response.nomorTransaksi());
+        assertEquals("PJ-" + response.tanggal().toLocalDate().format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE) + "-000042", response.nomorTransaksi());
         assertEquals(new BigDecimal("280.00"), response.total());
         assertEquals(new BigDecimal("200.00"), response.totalModal());
         assertEquals(new BigDecimal("80.00"), response.totalKeuntungan());
         assertEquals(new BigDecimal("100.00"), response.details().get(0).hargaModal());
         verify(stockService).decrease(7L, 2, MovementType.SALE_OUT, 42L);
-        verify(auditLogService).record(AuditAction.CREATE, "sales", 42L, "PJ-20261211-000042");
+        verify(auditLogService).record(AuditAction.CREATE, "sales", 42L, "PJ-" + response.tanggal().toLocalDate().format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE) + "-000042");
     }
 }
 

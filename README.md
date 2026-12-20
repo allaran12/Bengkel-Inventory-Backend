@@ -1,6 +1,8 @@
 # Backend Sistem Inventaris Bengkel
 
-REST API untuk mencatat barang, kategori, supplier, pembelian, penjualan, dan mutasi stok bengkel. Backend juga menyediakan dashboard, laporan dan ekspor CSV, serta pencadangan dan pemulihan data untuk Admin.
+REST API untuk mencatat barang, kategori, supplier, pembelian, penjualan, dan mutasi stok bengkel. Backend juga menyediakan dashboard, laporan dan ekspor CSV, serta pencadangan untuk Admin dan Owner, serta pemulihan untuk Owner.
+
+[Dokumentasi API](API.md) · [Panduan menjalankan dan memaketkan aplikasi](DEPLOYMENT.md)
 
 ## Persiapan
 

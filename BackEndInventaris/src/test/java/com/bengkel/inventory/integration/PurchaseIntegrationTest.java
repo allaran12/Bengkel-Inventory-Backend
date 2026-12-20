@@ -78,16 +78,18 @@ class PurchaseIntegrationTest {
     }
 
     @Test
-    void create_purchaseIncreasesStockAndRecordsMovementAndChangedPrice() throws Exception {
-        String response = create(purchaseJson(item(productId, 3, "120.00"))).andExpect(status().isCreated())
+    void create_purchaseIncreasesStockAndRecordsMovementAtLockedPrice() throws Exception {
+        create(purchaseJson(item(productId, 3, "120.00"))).andExpect(status().isBadRequest());
+        assertEquals(5, scalar("SELECT stok FROM products WHERE id=?", productId));
+        String response = create(purchaseJson(item(productId, 3, "100.00"))).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.nomorTransaksi").value(org.hamcrest.Matchers.startsWith("PB-20261210-")))
-                .andExpect(jsonPath("$.data.details[0].subtotal").value(360.00))
-                .andExpect(jsonPath("$.data.total").value(360.00)).andReturn().getResponse().getContentAsString();
+                .andExpect(jsonPath("$.data.details[0].subtotal").value(300.00))
+                .andExpect(jsonPath("$.data.total").value(300.00)).andReturn().getResponse().getContentAsString();
         Long purchaseId = json(response).path("data").path("id").asLong();
         assertEquals(8, scalar("SELECT stok FROM products WHERE id=?", productId));
         assertEquals(1, scalar("SELECT COUNT(*) FROM stock_movements WHERE product_id=? AND tipe='PURCHASE_IN' AND sumber_id=? AND jumlah=3 AND stok_sebelum=5 AND stok_sesudah=8", productId, purchaseId));
-        assertEquals(1, scalar("SELECT COUNT(*) FROM price_histories WHERE product_id=? AND tipe_harga='BELI' AND sumber_id=? AND harga_lama=100 AND harga_baru=120", productId, purchaseId));
-        assertEquals(0, decimal("SELECT harga_beli FROM products WHERE id=?", productId).compareTo(new BigDecimal("120.00")));
+        assertEquals(0, scalar("SELECT COUNT(*) FROM price_histories WHERE product_id=? AND tipe_harga='BELI' AND sumber_id=? AND harga_lama=100 AND harga_baru=120", productId, purchaseId));
+        assertEquals(0, decimal("SELECT harga_beli FROM products WHERE id=?", productId).compareTo(new BigDecimal("100.00")));
         assertEquals(1, scalar("SELECT COUNT(*) FROM audit_logs WHERE aksi='CREATE' AND entitas='purchases' AND entitas_id=?", purchaseId));
     }
 
@@ -134,7 +136,7 @@ class PurchaseIntegrationTest {
                 + "VALUES ('OLI-MAX','Oli Maksimum', (SELECT id FROM categories WHERE nama_kategori='Oli'), 'botol', 100, 150, ?, 0, 'ACTIVE')",
                 Integer.MAX_VALUE);
         Long maxProductId = jdbc.queryForObject("SELECT id FROM products WHERE kode_barang='OLI-MAX'", Long.class);
-        create(purchaseJson(item(productId, 1, "110.00"), item(maxProductId, 1, "110.00")))
+        create(purchaseJson(item(productId, 1, "100.00"), item(maxProductId, 1, "100.00")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TRANSACTION"));
         assertEquals(5, scalar("SELECT stok FROM products WHERE id=?", productId));
         assertEquals(0, scalar("SELECT COUNT(*) FROM purchases"));

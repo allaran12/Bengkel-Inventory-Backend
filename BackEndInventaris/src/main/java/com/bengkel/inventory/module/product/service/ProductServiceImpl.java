@@ -1,8 +1,9 @@
 package com.bengkel.inventory.module.product.service;
 
 import com.bengkel.inventory.common.enums.AuditAction;
-import com.bengkel.inventory.common.enums.EntityStatus;
 import com.bengkel.inventory.common.enums.PriceType;
+import com.bengkel.inventory.module.pricehistory.service.PriceHistoryService;
+import com.bengkel.inventory.common.enums.EntityStatus;
 import com.bengkel.inventory.common.enums.TransactionStatus;
 import com.bengkel.inventory.common.response.PageResponse;
 import com.bengkel.inventory.exception.BusinessException;
@@ -12,9 +13,9 @@ import com.bengkel.inventory.exception.ResourceNotFoundException;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
 import com.bengkel.inventory.module.category.entity.Category;
 import com.bengkel.inventory.module.category.repository.CategoryRepository;
-import com.bengkel.inventory.module.pricehistory.service.PriceHistoryService;
 import com.bengkel.inventory.module.product.dto.ProductCreateRequest;
 import com.bengkel.inventory.module.product.dto.ProductResponse;
+import com.bengkel.inventory.module.product.dto.ProductPricesRequest;
 import com.bengkel.inventory.module.product.dto.ProductUpdateRequest;
 import com.bengkel.inventory.module.product.entity.Product;
 import com.bengkel.inventory.module.product.mapper.ProductMapper;
@@ -46,15 +47,15 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
-    private final PriceHistoryService priceHistoryService;
     private final AuditLogService auditLogService;
+    private final PriceHistoryService priceHistoryService;
 
     public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository,
             ProductMapper productMapper, PriceHistoryService priceHistoryService, AuditLogService auditLogService) {
+        this.priceHistoryService = priceHistoryService;
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.productMapper = productMapper;
-        this.priceHistoryService = priceHistoryService;
         this.auditLogService = auditLogService;
     }
 
@@ -90,10 +91,36 @@ public class ProductServiceImpl implements ProductService {
             throw new DuplicateDataException("Kode barang sudah digunakan");
         }
         Category category = activeCategory(request.categoryId());
-        Product product = productRepository.save(new Product(code, request.namaBarang().trim(), category,
-                request.satuan().trim(), request.hargaBeli(), request.hargaJual(), request.stokMinimum()));
-        auditLogService.record(AuditAction.CREATE, "products", product.getId(), "Barang dibuat: " + code);
+        if (request.hargaBeli().signum() <= 0 || request.hargaJual().compareTo(request.hargaBeli()) < 0) {
+            throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Modal harus positif dan tidak melebihi harga eceran");
+        }
+        Product product = new Product(code, request.namaBarang().trim(), category,
+                request.satuan().trim(), request.hargaBeli(), request.hargaJual(), request.stokMinimum());
+        product = productRepository.save(product);
+        auditLogService.record(AuditAction.CREATE, "products", product.getId(), "Barang dibuat: " + code
+                + ", beli " + product.getHargaBeli() + ", jual " + product.getHargaJual());
         return productMapper.toResponse(product, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ProductResponse approvePrices(Long id, ProductPricesRequest request) {
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
+        BigDecimal regular = request.hargaJual();
+        BigDecimal discount = request.hargaDiskon();
+        if (regular.compareTo(product.getHargaBeli()) < 0 || request.diskonAktif() != (discount != null)
+                || discount != null && discount.compareTo(regular) >= 0) {
+            throw new BusinessException(ErrorCode.INVALID_TRANSACTION,
+                    "Harga manual minimal sebesar modal. Diskon aktif harus lebih rendah dari harga manual.");
+        }
+        BigDecimal previous = product.effectivePrice();
+        String before = "manual " + product.getHargaJual() + ", diskon " + product.getHargaDiskon();
+        product.approvePrices(regular, discount);
+        auditLogService.record(AuditAction.PRICE_CHANGE, "products", id,
+                "Owner menyetujui " + before + " -> manual " + regular + ", diskon " + discount);
+        priceHistoryService.recordIfChanged(product, PriceType.JUAL, previous, product.effectivePrice(), null);
+        return productMapper.toResponse(product, latestSuppliers(List.of(product)).get(id));
     }
 
     @Override
@@ -108,30 +135,18 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         Category category = activeCategory(request.categoryId());
-        BigDecimal oldPurchasePrice = product.getHargaBeli();
-        BigDecimal oldSalePrice = product.getHargaJual();
-        boolean purchasePriceChanged = oldPurchasePrice.compareTo(request.hargaBeli()) != 0;
-        boolean salePriceChanged = oldSalePrice.compareTo(request.hargaJual()) != 0;
+        if (product.getHargaBeli().compareTo(request.hargaBeli()) != 0
+                || product.getHargaJual().compareTo(request.hargaJual()) != 0) {
+            throw new BusinessException(ErrorCode.INVALID_TRANSACTION,
+                    "Harga terkunci. Gunakan barcode baru melalui pembelian.");
+        }
         boolean detailsChanged = !product.getNamaBarang().equals(request.namaBarang().trim())
                 || !Objects.equals(product.getCategory().getId(), category.getId())
                 || !product.getSatuan().equals(request.satuan().trim())
                 || product.getStokMinimum() != request.stokMinimum();
 
-        product.update(request.namaBarang().trim(), category, request.satuan().trim(),
-                request.hargaBeli(), request.hargaJual(), request.stokMinimum());
+        product.update(request.namaBarang().trim(), category, request.satuan().trim(), request.stokMinimum());
         productRepository.save(product);
-        if (purchasePriceChanged) {
-            priceHistoryService.recordIfChanged(product, PriceType.BELI, oldPurchasePrice,
-                    product.getHargaBeli(), null);
-        }
-        if (salePriceChanged) {
-            priceHistoryService.recordIfChanged(product, PriceType.JUAL, oldSalePrice, product.getHargaJual(), null);
-        }
-        if (purchasePriceChanged || salePriceChanged) {
-            auditLogService.record(AuditAction.PRICE_CHANGE, "products", id,
-                    priceChangeDescription(oldPurchasePrice, product.getHargaBeli(), oldSalePrice, product.getHargaJual(),
-                            purchasePriceChanged, salePriceChanged));
-        }
         if (detailsChanged) {
             auditLogService.record(AuditAction.UPDATE, "products", id, "Data barang diperbarui: " + product.getKodeBarang());
         }
@@ -173,13 +188,5 @@ public class ProductServiceImpl implements ProductService {
         Map<Long, String> suppliers = new HashMap<>();
         rows.forEach(row -> suppliers.put((Long) row[0], (String) row[1]));
         return suppliers;
-    }
-
-    private String priceChangeDescription(BigDecimal oldBuy, BigDecimal newBuy, BigDecimal oldSell,
-            BigDecimal newSell, boolean buyChanged, boolean sellChanged) {
-        StringBuilder description = new StringBuilder("Harga barang berubah:");
-        if (buyChanged) description.append(" BELI ").append(oldBuy).append(" -> ").append(newBuy).append(';');
-        if (sellChanged) description.append(" JUAL ").append(oldSell).append(" -> ").append(newSell).append(';');
-        return description.toString();
     }
 }

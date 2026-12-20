@@ -7,4 +7,4 @@ import java.util.List;
 
 public record SaleDetailResponse(Long id, String nomorTransaksi, LocalDateTime tanggal, BigDecimal total,
         BigDecimal totalModal, BigDecimal totalKeuntungan, TransactionStatus status,
-        List<SaleDetailItemResponse> details) { }
+        List<SaleDetailItemResponse> details, String username) { }

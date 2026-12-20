@@ -60,6 +60,12 @@ public class StockAdjustmentServiceImpl implements StockAdjustmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         int systemStock = product.getStok();
         int physicalStock = request.stokFisik();
+        if (physicalStock > systemStock) {
+            throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Tambah stok melalui pembelian dari supplier.");
+        }
+        if (request.stokSistem() != null && request.stokSistem() != systemStock) {
+            throw new BusinessException(ErrorCode.CONCURRENT_UPDATE, "Saldo stok berubah. Muat ulang sebelum opname.");
+        }
         int difference = physicalStock - systemStock;
         User user = currentUserProvider.getCurrentUser();
         LocalDateTime now = LocalDateTime.now();

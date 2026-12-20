@@ -10,6 +10,7 @@ public enum ErrorCode {
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Username atau password salah"),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Terlalu banyak percobaan login. Coba lagi sebentar."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Gunakan Content-Type application/json"),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Metode HTTP tidak didukung"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Anda tidak memiliki hak akses"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "Data tidak ditemukan"),
     DUPLICATE_DATA(HttpStatus.CONFLICT, "Data sudah ada"),

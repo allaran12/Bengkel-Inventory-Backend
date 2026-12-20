@@ -8,6 +8,7 @@ import com.bengkel.inventory.common.util.MoneyUtil;
 import com.bengkel.inventory.common.util.TransactionNumberGenerator;
 import com.bengkel.inventory.exception.BusinessException;
 import com.bengkel.inventory.exception.ErrorCode;
+import com.bengkel.inventory.exception.DuplicateDataException;
 import com.bengkel.inventory.exception.InsufficientStockException;
 import com.bengkel.inventory.exception.ResourceNotFoundException;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
@@ -96,6 +97,10 @@ public class SaleServiceImpl implements SaleService {
     @Transactional(rollbackFor = Exception.class)
     public SaleDetailResponse create(SaleCreateRequest request) {
         saleValidator.validate(request);
+        if (request.referensi() != null && saleRepository.existsByReferensi(request.referensi())) {
+            throw new DuplicateDataException(
+                    "Formulir ini sudah tersimpan. Periksa daftar transaksi.");
+        }
         List<Long> ids = request.items().stream().map(item -> item.productId()).distinct().sorted().toList();
         List<Product> locked = productRepository.findAllByIdForUpdate(ids);
         Map<Long, Product> products = new HashMap<>();
@@ -115,19 +120,28 @@ public class SaleServiceImpl implements SaleService {
         }
 
         User user = currentUserProvider.getCurrentUser();
-        Sale sale = new Sale(request.tanggal(), user);
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Asia/Jakarta")).withNano(0);
+        Sale sale = new Sale(now, user, request.referensi());
         for (var item : request.items()) {
             Product product = products.get(item.productId());
-            BigDecimal sellPrice = MoneyUtil.normalize(item.hargaJual());
+            if (!product.isHargaDisetujui()) {
+                throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Harga barang belum disetujui Owner.");
+            }
+            BigDecimal sellPrice = product.effectivePrice();
+            if (sellPrice.signum() <= 0 || sellPrice.compareTo(item.hargaJual()) != 0) {
+                throw new BusinessException(ErrorCode.INVALID_TRANSACTION,
+                        "Harga jual tidak sesuai tarif untuk jumlah ini. Muat ulang barang.");
+            }
             BigDecimal costPrice = MoneyUtil.normalize(product.getHargaBeli());
             BigDecimal subtotal = MoneyUtil.multiply(sellPrice, item.jumlah());
-            BigDecimal totalModal = MoneyUtil.multiply(costPrice, item.jumlah());
-            BigDecimal profit = MoneyUtil.multiply(sellPrice.subtract(costPrice), item.jumlah());
+            BigDecimal profit = subtotal.subtract(product.costOf(item.jumlah()));
             sale.addDetail(new SaleDetail(sale, product, item.jumlah(), sellPrice, costPrice, subtotal, profit));
         }
         sale.recalculateTotals();
+        MoneyUtil.checkLimit(sale.getTotal());
+        MoneyUtil.checkLimit(sale.getTotalModal());
         saleRepository.saveAndFlush(sale);
-        sale.setNomorTransaksi(TransactionNumberGenerator.sale(request.tanggal().toLocalDate(), sale.getId()));
+        sale.setNomorTransaksi(TransactionNumberGenerator.sale(now.toLocalDate(), sale.getId()));
         saleRepository.saveAndFlush(sale);
         for (var item : request.items()) {
             stockService.decrease(item.productId(), item.jumlah(), MovementType.SALE_OUT, sale.getId());

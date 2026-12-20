@@ -7,4 +7,4 @@ import java.util.List;
 
 public record PurchaseDetailResponse(Long id, String nomorTransaksi, LocalDateTime tanggal,
         Long supplierId, String namaSupplier, BigDecimal total, TransactionStatus status,
-        List<PurchaseDetailItemResponse> details) { }
+        List<PurchaseDetailItemResponse> details, String username) { }

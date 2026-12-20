@@ -41,6 +41,24 @@ public class GlobalExceptionHandler {
         return response(ErrorCode.VALIDATION_ERROR, errors);
     }
 
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.HandlerMethodValidationException.class,
+            java.time.DateTimeException.class})
+    public ResponseEntity<ErrorResponse> handleParameter(Exception exception) {
+        return response(ErrorCode.VALIDATION_ERROR, "Periksa ID, angka, tanggal dan filter yang dikirim.", List.of());
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleUnknownRoute(Exception exception) {
+        return response(ErrorCode.NOT_FOUND, List.of());
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethod(Exception exception) {
+        return response(ErrorCode.METHOD_NOT_ALLOWED, List.of());
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableMessage(HttpMessageNotReadableException exception) {
         return response(ErrorCode.VALIDATION_ERROR, List.of());
@@ -58,6 +76,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({DuplicateDataException.class, DataIntegrityViolationException.class})
     public ResponseEntity<ErrorResponse> handleDuplicate(Exception exception) {
+        if (exception instanceof DataIntegrityViolationException failure
+                && !(failure.getMostSpecificCause() instanceof java.sql.SQLException sql && sql.getErrorCode() == 1062)) {
+            return response(ErrorCode.VALIDATION_ERROR, "Data melanggar batas atau relasi database.", List.of());
+        }
         String message = exception instanceof BusinessException businessException
                 ? businessException.getMessage() : ErrorCode.DUPLICATE_DATA.defaultMessage();
         return response(ErrorCode.DUPLICATE_DATA, message, List.of());
@@ -83,8 +105,10 @@ public class GlobalExceptionHandler {
         return response(ErrorCode.CONCURRENT_UPDATE, List.of());
     }
 
-    @ExceptionHandler(CannotGetJdbcConnectionException.class)
-    public ResponseEntity<ErrorResponse> handleDatabaseUnavailable(CannotGetJdbcConnectionException exception) {
+    @ExceptionHandler({CannotGetJdbcConnectionException.class,
+            org.springframework.transaction.CannotCreateTransactionException.class,
+            org.springframework.dao.DataAccessResourceFailureException.class})
+    public ResponseEntity<ErrorResponse> handleDatabaseUnavailable(Exception exception) {
         LOGGER.error("Database connection unavailable", exception);
         return response(ErrorCode.DATABASE_ERROR, List.of());
     }

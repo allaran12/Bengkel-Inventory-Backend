@@ -72,6 +72,7 @@ class BackupMySqlIntegrationTest {
 
     @Test
     void inventoryFlow_preservesDataAcrossBackupAndRejectsSalesDuringRestore() throws Exception {
+        jdbc.update("UPDATE users SET role_id=(SELECT id FROM roles WHERE nama_role='OWNER') WHERE username='admin'");
         var login = Map.of("username", "admin", "password", PASSWORD);
         assertThat(body(post("/api/auth/login", Map.of("username", "admin", "password", "wrong"), 401))
                 .path("code").asText()).isEqualTo("INVALID_CREDENTIALS");
@@ -81,7 +82,7 @@ class BackupMySqlIntegrationTest {
         post("/api/categories", Map.of("namaKategori", "OLI UJI"), 409);
         long supplier = create("/api/suppliers", Map.of("namaSupplier", "Supplier Oli Uji")).path("id").asLong();
         var product = create("/api/products", Map.of("kodeBarang", "UJI-OLI-001", "namaBarang", "Oli Mesin Uji",
-                "categoryId", category, "satuan", "botol", "hargaBeli", 10000, "hargaJual", 18000, "stokMinimum", 5));
+                "categoryId", category, "satuan", "botol", "hargaBeli", 12000, "hargaJual", 18000, "stokMinimum", 5));
         long id = product.path("id").asLong();
         assertThat(product.path("stok").asInt(-1)).isZero();
         assertThat(product.path("namaSupplierTerakhir").isNull()).isTrue();
@@ -130,8 +131,7 @@ class BackupMySqlIntegrationTest {
         assertThat(get("/api/reports/purchases" + period).path("totalElements").asInt()).isEqualTo(1);
         assertThat(get("/api/reports/sales" + period).path("totalElements").asInt()).isEqualTo(1);
         assertThat(get("/api/reports/stock?stockStatus=LOW").path("totalElements").asInt()).isEqualTo(1);
-        assertThat(get("/api/price-histories?productId=" + id).path("content").get(0).path("hargaBaru").decimalValue())
-                .isEqualByComparingTo("12000");
+        assertThat(get("/api/price-histories?productId=" + id).path("content")).isEmpty();
         assertThat(get("/api/reports/sales?startDate=" + day.plusDays(1)).path("totalElements").asInt()).isZero();
         var csv = request(HttpMethod.GET, "/api/reports/profit" + period + "&format=csv", null);
         assertThat(csv.getStatusCode().value()).isEqualTo(200);

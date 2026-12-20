@@ -11,6 +11,7 @@ public class ProductMapper {
         return new ProductResponse(product.getId(), product.getKodeBarang(), product.getNamaBarang(),
                 product.getCategory().getId(), product.getCategory().getNamaKategori(), product.getSatuan(),
                 product.getHargaBeli(), product.getHargaJual(), product.getStok(), product.getStokMinimum(),
-                product.isLowStock(), product.getStatus(), namaSupplierTerakhir);
+                product.isLowStock(), product.getStatus(), namaSupplierTerakhir,
+                product.getHargaDiskon(), product.isHargaDisetujui());
     }
 }

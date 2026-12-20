@@ -76,7 +76,7 @@ class SaleIntegrationTest {
 
     @Test void createDecreasesStockAndPersistsCostSnapshotAndProfit() throws Exception {
         String body = create(saleJson(2)).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.nomorTransaksi").value(org.hamcrest.Matchers.startsWith("PJ-20261211-")))
+                .andExpect(jsonPath("$.data.nomorTransaksi").value(org.hamcrest.Matchers.startsWith("PJ-" + java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta")).format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE))))
                 .andExpect(jsonPath("$.data.total").value(300.00))
                 .andExpect(jsonPath("$.data.totalModal").value(200.00))
                 .andExpect(jsonPath("$.data.totalKeuntungan").value(100.00))
@@ -124,7 +124,7 @@ class SaleIntegrationTest {
         String body = create(saleJson(1)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         Long saleId = json(body).path("data").path("id").asLong();
         mvc.perform(get("/api/sales").header("Authorization", "Bearer " + token)
-                        .param("keyword", "PJ-").param("startDate", "2026-12-11").param("endDate", "2026-12-11"))
+                        .param("keyword", "PJ-"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1));
         mvc.perform(get("/api/sales/{id}", saleId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.details[0].productId").value(productId));

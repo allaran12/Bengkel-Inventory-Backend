@@ -5,6 +5,7 @@ import com.bengkel.inventory.common.enums.EntityStatus;
 import com.bengkel.inventory.common.response.PageResponse;
 import com.bengkel.inventory.exception.BusinessException;
 import com.bengkel.inventory.exception.ErrorCode;
+import com.bengkel.inventory.exception.DuplicateDataException;
 import com.bengkel.inventory.exception.ResourceNotFoundException;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
 import com.bengkel.inventory.module.supplier.dto.SupplierCreateRequest;
@@ -76,7 +77,8 @@ public class SupplierServiceImpl implements SupplierService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public SupplierResponse create(SupplierCreateRequest request) {
-        String name = request.namaSupplier().trim();
+        String name = normalizedName(request.namaSupplier());
+        checkUniqueName(name, null);
         Supplier supplier = supplierRepository.save(new Supplier(name, clean(request.alamat()), clean(request.telepon()),
                 EntityStatus.ACTIVE));
         auditLogService.record(AuditAction.CREATE, "suppliers", supplier.getId(), "Supplier dibuat: " + name);
@@ -88,9 +90,11 @@ public class SupplierServiceImpl implements SupplierService {
     public SupplierResponse update(Long id, SupplierUpdateRequest request) {
         Supplier supplier = supplierRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
-        String name = request.namaSupplier().trim();
+        String name = normalizedName(request.namaSupplier());
         EntityStatus previousStatus = supplier.getStatus();
-        boolean nameChanged = !supplier.getNamaSupplier().equals(name);
+        boolean nameChanged = !supplier.getNamaSupplier().replaceAll("(?U)\\s+", " ").trim().equals(name);
+        if (nameChanged) checkUniqueName(name, id);
+        else name = supplier.getNamaSupplier();
         boolean addressChanged = !java.util.Objects.equals(supplier.getAlamat(), clean(request.alamat()));
         boolean phoneChanged = !java.util.Objects.equals(supplier.getTelepon(), clean(request.telepon()));
         boolean statusChanged = previousStatus != request.status();
@@ -104,6 +108,18 @@ public class SupplierServiceImpl implements SupplierService {
                     "Status supplier diubah dari " + previousStatus + " menjadi " + request.status());
         }
         return supplierMapper.toResponse(supplier);
+    }
+
+    private String normalizedName(String value) {
+        String name = value.replaceAll("(?U)\\s+", " ").trim();
+        if (name.isEmpty()) throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Nama supplier wajib diisi");
+        return name;
+    }
+
+    private void checkUniqueName(String name, Long exceptId) {
+        if (supplierRepository.countOtherNames(name, exceptId) > 0) {
+            throw new DuplicateDataException("Nama supplier sudah ada. Pilih supplier tersebut atau periksa daftar nonaktif.");
+        }
     }
 
     private String clean(String value) {

@@ -1,6 +1,5 @@
 package com.bengkel.inventory.module.sale.entity;
 
-import com.bengkel.inventory.common.util.MoneyUtil;
 import com.bengkel.inventory.module.product.entity.Product;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,12 +31,15 @@ public class SaleDetail {
     private BigDecimal subtotal;
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal keuntungan;
+    @Column(name = "total_modal", nullable = false, precision = 15, scale = 2)
+    private BigDecimal totalModal;
 
     protected SaleDetail() { }
     public SaleDetail(Sale sale, Product product, int jumlah, BigDecimal hargaJual,
             BigDecimal hargaModal, BigDecimal subtotal, BigDecimal keuntungan) {
         this.sale = sale; this.product = product; this.jumlah = jumlah; this.hargaJual = hargaJual;
         this.hargaModal = hargaModal; this.subtotal = subtotal; this.keuntungan = keuntungan;
+        this.totalModal = subtotal.subtract(keuntungan);
     }
     public Long getId() { return id; }
     public Sale getSale() { return sale; }
@@ -47,5 +49,5 @@ public class SaleDetail {
     public BigDecimal getHargaModal() { return hargaModal; }
     public BigDecimal getSubtotal() { return subtotal; }
     public BigDecimal getKeuntungan() { return keuntungan; }
-    public BigDecimal getTotalModal() { return MoneyUtil.multiply(hargaModal, jumlah); }
+    public BigDecimal getTotalModal() { return totalModal; }
 }

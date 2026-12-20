@@ -78,7 +78,7 @@ class LocalQaIntegrationTest {
                 }
             }
         }
-        assertThat(endpoints).isEqualTo(29);
+        assertThat(endpoints).isEqualTo(30);
         assertThat(call("POST", "/auth/login", Map.of("username", "admin", "password", "invalid"), null)
                 .getStatusCode().value()).isEqualTo(401);
         String token = login("admin");
@@ -91,26 +91,47 @@ class LocalQaIntegrationTest {
 
         long category = create("/categories", Map.of("namaKategori", "Oli QA"), token).path("id").asLong();
         long supplier = create("/suppliers", Map.of("namaSupplier", "Supplier QA"), token).path("id").asLong();
-        JsonNode barang = create("/products", Map.of("kodeBarang", "QA-FINAL-001", "namaBarang", "Oli QA",
-                "categoryId", category, "satuan", "botol", "hargaBeli", 10000, "hargaJual", 18000, "stokMinimum", 5), token);
-        long id = barang.path("id").asLong();
-        assertThat(barang.path("stok").asInt()).isZero();
+        jdbc.update("INSERT INTO users (username,password_hash,role_id,status) SELECT ?,?,id,'ACTIVE' FROM roles WHERE nama_role='OWNER'",
+                "qa_owner", new BCryptPasswordEncoder(10).encode(PASSWORD));
+        String owner = login("qa_owner");
+        assertThat(call("POST", "/backups/restore", Map.of("filename", "bengkel_inventory_20000101_000000.sql"),
+                token).getStatusCode().value()).isEqualTo(403);
+        assertThat(call("POST", "/suppliers", Map.of("namaSupplier", "  supplier   QA "), token)
+                .getStatusCode().value()).isEqualTo(409);
+        assertThat(call("GET", "/dashboard/summary?startDate=oops", null, token).getStatusCode().value()).isEqualTo(400);
+        assertThat(call("GET", "/products/bad", null, token).getStatusCode().value()).isEqualTo(400);
         String date = LocalDate.now(ZoneId.of("Asia/Jakarta")) + "T10:00:00";
-        create("/purchases", Map.of("supplierId", supplier, "tanggal", date, "items",
-                List.of(Map.of("productId", id, "jumlah", 5, "hargaBeli", 12000))), token);
+        var product = Map.of("kodeBarang", "QA-FINAL-001", "namaBarang", "Oli QA",
+                "categoryId", category, "satuan", "botol", "hargaBeli", 12000, "hargaJual", 18000,
+                "stokMinimum", 5);
+        var initial = Map.of("supplierId", supplier, "tanggal", date,
+                "referensi", "00000000000000000000000000000001", "items",
+                List.of(Map.of("barangBaru", product, "jumlah", 5, "hargaBeli", 12000)));
+        long id = create("/purchases", initial, owner).path("details").get(0).path("productId").asLong();
+        assertThat(call("POST", "/purchases", initial, owner).getStatusCode().value()).isEqualTo(409);
+        assertThat(call("POST", "/purchases", Map.of("supplierId", supplier, "tanggal", date, "items",
+                List.of(Map.of("productId", id, "jumlah", 1, "hargaBeli", 1))), token).getStatusCode().value()).isEqualTo(400);
+        assertThat(call("POST", "/stock-adjustments", Map.of("productId", id, "stokFisik", 6, "alasan", "Uji"), token)
+                .getStatusCode().value()).isEqualTo(400);
+        for (String actor : List.of(token, operator, owner)) {
+            assertThat(call("POST", "/sales", Map.of("tanggal", date, "items",
+                    List.of(Map.of("productId", id, "jumlah", 1, "hargaJual", 16000))), actor)
+                    .getStatusCode().value()).isEqualTo(400);
+        }
+        assertThat(stock(id)).isEqualTo(5);
         var invalid = call("POST", "/sales", Map.of("tanggal", date, "items",
                 List.of(Map.of("productId", id, "jumlah", 2.5, "hargaJual", 18000))), token);
         assertThat(invalid.getStatusCode().value()).isEqualTo(400);
 
         assertThat(parallelSales(2, id, date, 5, token)).containsExactlyInAnyOrder(201, 400);
         assertThat(stock(id)).isZero();
-        create("/stock-adjustments", Map.of("productId", id, "stokFisik", 20, "alasan", "Opname QA"), token);
+        restock(id, supplier, date, 20, token);
         assertThat(parallelSales(20, id, date, 1, token)).containsOnly(201);
         assertThat(stock(id)).isZero();
 
         String filename = create("/backups", null, token).path("filename").asText();
-        create("/stock-adjustments", Map.of("productId", id, "stokFisik", 1, "alasan", "Setelah cadangan"), token);
-        assertThat(call("POST", "/backups/restore", Map.of("filename", filename), token).getStatusCode().value()).isEqualTo(200);
+        restock(id, supplier, date, 1, token);
+        assertThat(call("POST", "/backups/restore", Map.of("filename", filename), owner).getStatusCode().value()).isEqualTo(200);
         assertThat(stock(id)).isZero();
 
         int failures = jdbc.queryForObject("""
@@ -139,22 +160,80 @@ class LocalQaIntegrationTest {
         assertThat(sales).isEqualTo(21);
         assertThat(movements).isEqualTo(23);
         System.out.printf("QA invariants: sales=%d movements=%d stock=%d discrepancies=0%n", sales, movements, stock(id));
-        verifyFailedRestoreRecoversOriginalState(filename, token);
+        verifyFailedRestoreRecoversOriginalState(filename, owner);
         if ("true".equals(System.getenv("QA_LOAD"))) verifyLargeDataset(category, token);
+        restock(id, supplier, date, 16, token);
+        var discount = Map.of("hargaJual", 18000, "diskonAktif", true, "hargaDiskon", 16000);
+        String prices = "/products/" + id + "/prices";
+        assertThat(call("PUT", prices, discount, token).getStatusCode().value()).isEqualTo(403);
+        assertThat(call("PUT", prices, discount, owner).getStatusCode().value()).isEqualTo(200);
+        var order = Map.of("tanggal", "2001-01-01T01:00:00", "items",
+                List.of(Map.of("productId", id, "jumlah", 6, "hargaJual", 16000)),
+                "referensi", "00000000000000000000000000000002");
+        var bulk = create("/sales", order, operator);
+        assertThat(call("POST", "/sales", order, operator).getStatusCode().value()).isEqualTo(409);
+        assertThat(bulk.get("username").asText()).isEqualTo("qa_operator");
+        assertThat(stock(id)).isEqualTo(10);
+        assertThat(bulk.path("total").asLong()).isEqualTo(96000);
+        assertThat(bulk.path("totalKeuntungan").asLong()).isEqualTo(24000);
+        assertThat(bulk.path("tanggal").asText()).doesNotStartWith("2001");
+        var summary = call("GET", "/dashboard/summary", null, owner).getBody().path("data");
+        assertThat(summary.get("selisihStok").asInt()).isZero();
+        assertThat(summary.get("selisihTransaksi").asInt()).isZero();
+        assertThat(summary.get("nilaiPenjualan").asLong()).isEqualTo(546000);
+        jdbc.update("UPDATE sales SET total=total+1 WHERE id=?", bulk.get("id").asLong());
+        jdbc.update("UPDATE products SET stok=stok+1 WHERE id=?", id);
+        var flagged = call("GET", "/dashboard/summary", null, owner).getBody().path("data");
+        assertThat(flagged.get("selisihTransaksi").asInt()).isEqualTo(1);
+        assertThat(flagged.get("selisihStok").asInt()).isEqualTo(1);
+        jdbc.update("UPDATE sales SET total=total-1 WHERE id=?", bulk.get("id").asLong());
+        jdbc.update("UPDATE products SET stok=stok-1 WHERE id=?", id);
+        assertThat(call("PUT", prices, Map.of("hargaJual", 18000, "diskonAktif", false), owner)
+                .getStatusCode().value()).isEqualTo(200);
+        assertThat(call("POST", "/sales", Map.of("tanggal", date, "items",
+                List.of(Map.of("productId", id, "jumlah", 1, "hargaJual", 16000))), token)
+                .getStatusCode().value()).isEqualTo(400);
+        assertThat(call("GET", "/sales/" + bulk.get("id").asLong(), null, token).getBody()
+                .path("data").path("total").asLong()).isEqualTo(96000);
         verifyConcurrentSaleAndAdjustment(id, date, token);
+        verifyWholesaleRounding(category, supplier, date, token, owner);
         assertThat(call("POST", "/auth/logout", null, token).getStatusCode().value()).isEqualTo(200);
         assertThat(call("GET", "/products", null, token).getStatusCode().value()).isEqualTo(401);
     }
 
+    private void verifyWholesaleRounding(long category, long supplier, String date, String admin, String owner) {
+        var draft = Map.of("kodeBarang", "QA-FINAL-002", "namaBarang", "Oli QA", "categoryId", category,
+                "satuan", "botol", "hargaBeli", new java.math.BigDecimal("8.33"), "hargaJual", 15, "stokMinimum", 1);
+        var purchase = create("/purchases", Map.of("supplierId", supplier, "tanggal", date,
+                "items", List.of(Map.of("barangBaru", draft, "jumlah", 12, "hargaGrosir", 100))), admin);
+        assertThat(purchase.get("total").decimalValue()).isEqualByComparingTo("100");
+        long product = purchase.get("details").get(0).get("productId").asLong();
+        var first = Map.of("tanggal", date, "items", List.of(Map.of("productId", product, "jumlah", 5, "hargaJual", 15)));
+        assertThat(call("POST", "/sales", first, admin).getStatusCode().value()).isEqualTo(400);
+        assertThat(call("PUT", "/products/" + product + "/prices", Map.of("hargaJual", 15, "diskonAktif", false),
+                owner).getStatusCode().value()).isEqualTo(200);
+        var sale = create("/sales", first, admin);
+        var last = create("/sales", Map.of("tanggal", date, "items",
+                List.of(Map.of("productId", product, "jumlah", 7, "hargaJual", 15))), admin);
+        assertThat(sale.get("totalModal").decimalValue()).isEqualByComparingTo("41.67");
+        assertThat(last.get("totalModal").decimalValue()).isEqualByComparingTo("58.33");
+        assertThat(stock(product)).isZero();
+        assertThat(call("GET", "/dashboard/summary", null, owner).getBody().path("data").get("selisihTransaksi").asInt()).isZero();
+    }
+
+    private void restock(long id, long supplier, String date, int quantity, String token) {
+        create("/purchases", Map.of("supplierId", supplier, "tanggal", date, "items",
+                List.of(Map.of("productId", id, "jumlah", quantity, "hargaBeli", 12000))), token);
+    }
+
     private void verifyConcurrentSaleAndAdjustment(long id, String date, String token) throws Exception {
-        create("/stock-adjustments", Map.of("productId", id, "stokFisik", 5, "alasan", "Awal uji paralel"), token);
         assertThat(parallelRequests(List.of(
                 () -> sell(id, date, 3, token),
-                () -> call("POST", "/stock-adjustments", Map.of("productId", id, "stokFisik", 8,
+                () -> call("POST", "/stock-adjustments", Map.of("productId", id, "stokFisik", 6,
                         "alasan", "Penyesuaian paralel"), token).getStatusCode().value())))
                 .containsExactly(201, 201);
         int finalStock = stock(id);
-        assertThat(finalStock).isIn(5, 8);
+        assertThat(finalStock).isIn(3, 6);
         assertThat(jdbc.queryForObject("""
             SELECT SUM(stok_sesudah - stok_sebelum) FROM stock_movements WHERE product_id=?
             """, Integer.class, id)).isEqualTo(finalStock);

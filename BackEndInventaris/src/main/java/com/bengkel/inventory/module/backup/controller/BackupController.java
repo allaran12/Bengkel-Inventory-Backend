@@ -30,6 +30,7 @@ public class BackupController {
     }
 
     @PostMapping("/restore")
+    @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<ApiResponse<BackupResponse>> restore(@Valid @RequestBody RestoreRequest request) {
         BackupResponse result = backupService.restore(request.filename());
         return ResponseEntity.ok(ApiResponse.success("Backup berhasil dipulihkan", result));

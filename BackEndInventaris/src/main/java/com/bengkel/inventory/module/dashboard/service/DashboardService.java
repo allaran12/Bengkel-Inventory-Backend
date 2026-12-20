@@ -12,7 +12,6 @@ import com.bengkel.inventory.module.sale.repository.SaleRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,8 +36,12 @@ public class DashboardService {
         LocalDate actualStart = startDate.orElseGet(() -> now.atDay(1));
         LocalDate actualEnd = endDate.orElseGet(() -> now.atEndOfMonth());
 
+        if (actualEnd.isBefore(actualStart)) {
+            throw new com.bengkel.inventory.exception.BusinessException(
+                    com.bengkel.inventory.exception.ErrorCode.VALIDATION_ERROR, "Tanggal akhir mendahului tanggal awal.");
+        }
         LocalDateTime startDateTime = actualStart.atStartOfDay();
-        LocalDateTime endDateTime = actualEnd.atTime(LocalTime.MAX);
+        LocalDateTime endDateTime = actualEnd.atTime(23, 59, 59);
 
         int totalJenisBarang = dashboardRepository.countActiveProducts(EntityStatus.ACTIVE);
         int jumlahStokRendah = dashboardRepository.countLowStockProducts(EntityStatus.ACTIVE);
@@ -78,7 +81,10 @@ public class DashboardService {
 
         return new DashboardSummaryResponse(
             actualStart, actualEnd, totalJenisBarang, jumlahStokRendah, jumlahStokHabis,
-            nilaiPembelian, nilaiPenjualan, keuntungan, barangPerluDibeli, transaksiTerbaru
+            nilaiPembelian, nilaiPenjualan, keuntungan, barangPerluDibeli, transaksiTerbaru,
+            dashboardRepository.stockDifferences(),
+            dashboardRepository.saleDifferences(startDateTime, endDateTime)
+                    + dashboardRepository.purchaseDifferences(startDateTime, endDateTime)
         );
     }
 }

@@ -15,12 +15,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PurchaseRepository extends JpaRepository<Purchase, Long>, JpaSpecificationExecutor<Purchase> {
+    boolean existsByReferensi(String referensi);
+
     @Override
     @EntityGraph(attributePaths = "supplier")
     Page<Purchase> findAll(Specification<Purchase> specification, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = {"supplier", "details", "details.product"})
+    @EntityGraph(attributePaths = {"supplier", "createdBy", "details", "details.product"})
     Optional<Purchase> findById(Long id);
 
     @Query("select d.purchase.id, count(d.id) from PurchaseDetail d where d.purchase.id in :ids group by d.purchase.id")

@@ -8,9 +8,8 @@ import static org.mockito.Mockito.when;
 import com.bengkel.inventory.common.enums.AuditAction;
 import com.bengkel.inventory.common.enums.EntityStatus;
 import com.bengkel.inventory.common.enums.MovementType;
-import com.bengkel.inventory.common.enums.PriceType;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
-import com.bengkel.inventory.module.pricehistory.service.PriceHistoryService;
+import com.bengkel.inventory.module.product.service.ProductService;
 import com.bengkel.inventory.module.product.entity.Product;
 import com.bengkel.inventory.module.product.repository.ProductRepository;
 import com.bengkel.inventory.module.purchase.dto.PurchaseCreateRequest;
@@ -41,7 +40,7 @@ class PurchaseServiceImplTest {
     @Mock private SupplierRepository supplierRepository;
     @Mock private ProductRepository productRepository;
     @Mock private StockService stockService;
-    @Mock private PriceHistoryService priceHistoryService;
+    @Mock private ProductService productService;
     @Mock private AuditLogService auditLogService;
     @Mock private CurrentUserProvider currentUserProvider;
     @Mock private User user;
@@ -52,7 +51,7 @@ class PurchaseServiceImplTest {
     @BeforeEach
     void setup() {
         service = new PurchaseServiceImpl(purchaseRepository, supplierRepository, productRepository,
-                new PurchaseMapper(), new PurchaseValidator(), stockService, priceHistoryService,
+                new PurchaseMapper(), new PurchaseValidator(), stockService, productService,
                 auditLogService, currentUserProvider);
         product = new Product("OLI-001", "Oli Motor", null, "botol",
                 new BigDecimal("100.00"), new BigDecimal("150.00"), 0);
@@ -62,13 +61,11 @@ class PurchaseServiceImplTest {
     }
 
     @Test
-    void create_changedPurchasePrice_recordsHistoryAndIncrementsStock() {
+    void create_lockedPrice_incrementsStock() {
         when(supplierRepository.findById(1L)).thenReturn(Optional.of(supplier));
         when(productRepository.findAllByIdForUpdate(List.of(7L))).thenReturn(List.of(product));
         when(currentUserProvider.getCurrentUser()).thenReturn(user);
-        when(priceHistoryService.recordIfChanged(product, PriceType.BELI,
-                new BigDecimal("100.00"), new BigDecimal("120.00"), 15L)).thenReturn(true);
-        when(stockService.increase(7L, 3, MovementType.PURCHASE_IN, 15L)).thenReturn(product);
+        when(stockService.increase(7L, 3, MovementType.PURCHASE_IN, 15L, new BigDecimal("300.00"))).thenReturn(product);
         when(purchaseRepository.saveAndFlush(any(Purchase.class))).thenAnswer(invocation -> {
             Purchase purchase = invocation.getArgument(0);
             ReflectionTestUtils.setField(purchase, "id", 15L);
@@ -76,14 +73,12 @@ class PurchaseServiceImplTest {
         });
 
         var response = service.create(new PurchaseCreateRequest(1L, LocalDateTime.of(2026, 12, 10, 9, 0),
-                List.of(new PurchaseItemRequest(7L, 3, new BigDecimal("120.00")))));
+                List.of(new PurchaseItemRequest(7L, 3, new BigDecimal("100.00")))));
 
         assertEquals("PB-20261210-000015", response.nomorTransaksi());
-        assertEquals(new BigDecimal("360.00"), response.total());
-        verify(stockService).increase(7L, 3, MovementType.PURCHASE_IN, 15L);
-        verify(priceHistoryService).recordIfChanged(product, PriceType.BELI,
-                new BigDecimal("100.00"), new BigDecimal("120.00"), 15L);
-        assertEquals(new BigDecimal("120.00"), product.getHargaBeli());
+        assertEquals(new BigDecimal("300.00"), response.total());
+        verify(stockService).increase(7L, 3, MovementType.PURCHASE_IN, 15L, new BigDecimal("300.00"));
+        assertEquals(new BigDecimal("100.00"), product.getHargaBeli());
         verify(auditLogService).record(AuditAction.CREATE, "purchases", 15L, "PB-20261210-000015");
     }
 }

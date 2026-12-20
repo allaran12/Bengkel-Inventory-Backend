@@ -20,5 +20,4 @@ public record ProductCreateRequest(
         @Digits(integer = 13, fraction = 2, message = "Harga beli maksimal 13 digit dan 2 angka desimal") BigDecimal hargaBeli,
         @NotNull(message = "Harga jual wajib diisi") @DecimalMin(value = "0.00", message = "Harga jual tidak boleh negatif")
         @Digits(integer = 13, fraction = 2, message = "Harga jual maksimal 13 digit dan 2 angka desimal") BigDecimal hargaJual,
-        @NotNull(message = "Stok minimum wajib diisi") @PositiveOrZero(message = "Stok minimum tidak boleh negatif") Integer stokMinimum) {
-}
+        @NotNull(message = "Stok minimum wajib diisi") @PositiveOrZero(message = "Stok minimum tidak boleh negatif") Integer stokMinimum) { }

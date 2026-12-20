@@ -3,15 +3,15 @@ package com.bengkel.inventory.module.purchase.service;
 import com.bengkel.inventory.common.enums.AuditAction;
 import com.bengkel.inventory.common.enums.EntityStatus;
 import com.bengkel.inventory.common.enums.MovementType;
-import com.bengkel.inventory.common.enums.PriceType;
 import com.bengkel.inventory.common.response.PageResponse;
 import com.bengkel.inventory.common.util.MoneyUtil;
 import com.bengkel.inventory.common.util.TransactionNumberGenerator;
 import com.bengkel.inventory.exception.BusinessException;
 import com.bengkel.inventory.exception.ErrorCode;
+import com.bengkel.inventory.exception.DuplicateDataException;
 import com.bengkel.inventory.exception.ResourceNotFoundException;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
-import com.bengkel.inventory.module.pricehistory.service.PriceHistoryService;
+import com.bengkel.inventory.module.product.service.ProductService;
 import com.bengkel.inventory.module.product.entity.Product;
 import com.bengkel.inventory.module.product.repository.ProductRepository;
 import com.bengkel.inventory.module.purchase.dto.PurchaseCreateRequest;
@@ -51,13 +51,13 @@ public class PurchaseServiceImpl implements PurchaseService {
     private final PurchaseMapper purchaseMapper;
     private final PurchaseValidator purchaseValidator;
     private final StockService stockService;
-    private final PriceHistoryService priceHistoryService;
+    private final ProductService productService;
     private final AuditLogService auditLogService;
     private final CurrentUserProvider currentUserProvider;
 
     public PurchaseServiceImpl(PurchaseRepository purchaseRepository, SupplierRepository supplierRepository,
             ProductRepository productRepository, PurchaseMapper purchaseMapper, PurchaseValidator purchaseValidator,
-            StockService stockService, PriceHistoryService priceHistoryService, AuditLogService auditLogService,
+            StockService stockService, ProductService productService, AuditLogService auditLogService,
             CurrentUserProvider currentUserProvider) {
         this.purchaseRepository = purchaseRepository;
         this.supplierRepository = supplierRepository;
@@ -65,7 +65,7 @@ public class PurchaseServiceImpl implements PurchaseService {
         this.purchaseMapper = purchaseMapper;
         this.purchaseValidator = purchaseValidator;
         this.stockService = stockService;
-        this.priceHistoryService = priceHistoryService;
+        this.productService = productService;
         this.auditLogService = auditLogService;
         this.currentUserProvider = currentUserProvider;
     }
@@ -103,13 +103,18 @@ public class PurchaseServiceImpl implements PurchaseService {
     @Transactional(rollbackFor = Exception.class)
     public PurchaseDetailResponse create(PurchaseCreateRequest request) {
         purchaseValidator.validate(request);
+        if (request.referensi() != null && purchaseRepository.existsByReferensi(request.referensi())) {
+            throw new DuplicateDataException(
+                    "Formulir ini sudah tersimpan. Periksa daftar transaksi.");
+        }
         Supplier supplier = supplierRepository.findById(request.supplierId())
                 .orElseThrow(() -> new ResourceNotFoundException("Supplier tidak ditemukan"));
         if (supplier.getStatus() != EntityStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Supplier sedang nonaktif");
         }
-        List<Long> ids = request.items().stream().map(item -> item.productId()).distinct().sorted().toList();
-        List<Product> lockedProducts = productRepository.findAllByIdForUpdate(ids);
+        List<Long> ids = request.items().stream().map(item -> item.productId())
+                .filter(java.util.Objects::nonNull).distinct().sorted().toList();
+        List<Product> lockedProducts = ids.isEmpty() ? List.of() : productRepository.findAllByIdForUpdate(ids);
         Map<Long, Product> products = new HashMap<>();
         lockedProducts.forEach(product -> products.put(product.getId(), product));
         if (products.size() != ids.size()) throw new ResourceNotFoundException("Salah satu barang tidak ditemukan");
@@ -120,25 +125,43 @@ public class PurchaseServiceImpl implements PurchaseService {
         }
 
         User user = currentUserProvider.getCurrentUser();
-        Purchase purchase = new Purchase(supplier, request.tanggal(), user);
+        Purchase purchase = new Purchase(supplier, request.tanggal(), user, request.referensi());
         for (var item : request.items()) {
-            BigDecimal price = MoneyUtil.normalize(item.hargaBeli());
-            purchase.addDetail(products.get(item.productId()), item.jumlah(), price,
-                    MoneyUtil.multiply(price, item.jumlah()));
+            BigDecimal total = item.hargaGrosir() == null ? MoneyUtil.multiply(item.hargaBeli(), item.jumlah())
+                    : MoneyUtil.normalize(item.hargaGrosir());
+            BigDecimal price = total.divide(BigDecimal.valueOf(item.jumlah()), 2, java.math.RoundingMode.HALF_UP);
+            if (price.signum() <= 0 || item.hargaBeli() != null && price.compareTo(item.hargaBeli()) != 0) {
+                throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Periksa total grosir dan jumlah barang.");
+            }
+            Product product;
+            if (item.barangBaru() != null) {
+                if (price.compareTo(item.barangBaru().hargaBeli()) != 0) {
+                    throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Modal satuan tidak sesuai total grosir.");
+                }
+                var created = productService.create(item.barangBaru());
+                product = productRepository.getReferenceById(created.id());
+                if (!"OWNER".equals(user.getRole().getNamaRole())) {
+                    product.requireApproval();
+                    auditLogService.record(AuditAction.UPDATE, "products", created.id(), "Menunggu persetujuan harga Owner");
+                }
+            } else {
+                product = products.get(item.productId());
+                if (product.getHargaBeli().compareTo(price) != 0) {
+                    throw new BusinessException(ErrorCode.INVALID_TRANSACTION,
+                            "Modal per unit berubah. Gunakan barcode baru pada pembelian ini.");
+                }
+            }
+            purchase.addDetail(product, item.jumlah(), price, total);
         }
         purchase.recalculateTotal();
+        MoneyUtil.checkLimit(purchase.getTotal());
         purchaseRepository.saveAndFlush(purchase);
         purchase.setNomorTransaksi(TransactionNumberGenerator.purchase(request.tanggal().toLocalDate(), purchase.getId()));
         purchaseRepository.saveAndFlush(purchase);
 
-        for (var item : request.items()) {
-            Product product = products.get(item.productId());
-            BigDecimal previousPrice = product.getHargaBeli();
-            BigDecimal newPrice = MoneyUtil.normalize(item.hargaBeli());
-            stockService.increase(product.getId(), item.jumlah(), MovementType.PURCHASE_IN, purchase.getId());
-            if (priceHistoryService.recordIfChanged(product, PriceType.BELI, previousPrice, newPrice, purchase.getId())) {
-                product.updateHargaBeli(newPrice);
-            }
+        for (var detail : purchase.getDetails()) {
+            stockService.increase(detail.getProduct().getId(), detail.getJumlah(), MovementType.PURCHASE_IN,
+                    purchase.getId(), detail.getSubtotal());
         }
         auditLogService.record(AuditAction.CREATE, "purchases", purchase.getId(), purchase.getNomorTransaksi());
         return purchaseMapper.toDetailResponse(purchase);

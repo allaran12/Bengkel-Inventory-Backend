@@ -14,5 +14,7 @@ public record DashboardSummaryResponse(
     BigDecimal nilaiPenjualan,
     BigDecimal keuntungan,
     List<LowStockItemResponse> barangPerluDibeli,
-    List<RecentTransactionResponse> transaksiTerbaru
+    List<RecentTransactionResponse> transaksiTerbaru,
+    long selisihStok,
+    long selisihTransaksi
 ) {}

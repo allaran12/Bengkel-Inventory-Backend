@@ -21,6 +21,9 @@ public class Supplier {
     @Column(name = "nama_supplier", nullable = false, length = 100)
     private String namaSupplier;
 
+    @Column(name = "nama_unik", length = 100)
+    private String namaUnik;
+
     @Column(length = 255)
     private String alamat;
 
@@ -36,13 +39,17 @@ public class Supplier {
 
     public Supplier(String namaSupplier, String alamat, String telepon, EntityStatus status) {
         this.namaSupplier = namaSupplier;
+        this.namaUnik = namaSupplier;
         this.alamat = alamat;
         this.telepon = telepon;
         this.status = status;
     }
 
     public void update(String namaSupplier, String alamat, String telepon, EntityStatus status) {
-        this.namaSupplier = namaSupplier;
+        if (!this.namaSupplier.equals(namaSupplier)) {
+            this.namaSupplier = namaSupplier;
+            this.namaUnik = namaSupplier;
+        }
         this.alamat = alamat;
         this.telepon = telepon;
         this.status = status;

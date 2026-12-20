@@ -9,13 +9,11 @@ import static org.mockito.Mockito.when;
 
 import com.bengkel.inventory.common.enums.AuditAction;
 import com.bengkel.inventory.common.enums.EntityStatus;
-import com.bengkel.inventory.common.enums.PriceType;
 import com.bengkel.inventory.exception.DuplicateDataException;
 import com.bengkel.inventory.exception.BusinessException;
 import com.bengkel.inventory.module.audit.service.AuditLogService;
 import com.bengkel.inventory.module.category.entity.Category;
 import com.bengkel.inventory.module.category.repository.CategoryRepository;
-import com.bengkel.inventory.module.pricehistory.service.PriceHistoryService;
 import com.bengkel.inventory.module.product.dto.ProductCreateRequest;
 import com.bengkel.inventory.module.product.dto.ProductUpdateRequest;
 import com.bengkel.inventory.module.product.entity.Product;
@@ -35,7 +33,7 @@ class ProductServiceImplTest {
 
     @Mock private ProductRepository productRepository;
     @Mock private CategoryRepository categoryRepository;
-    @Mock private PriceHistoryService priceHistoryService;
+    @Mock private com.bengkel.inventory.module.pricehistory.service.PriceHistoryService priceHistoryService;
     @Mock private AuditLogService auditLogService;
     private ProductServiceImpl productService;
 
@@ -55,7 +53,7 @@ class ProductServiceImplTest {
 
         assertEquals(0, response.stok());
         assertEquals(new BigDecimal("50000.00"), response.hargaBeli());
-        verify(auditLogService).record(AuditAction.CREATE, "products", null, "Barang dibuat: OLI-001");
+        verify(auditLogService).record(AuditAction.CREATE, "products", null, "Barang dibuat: OLI-001, beli 50000.00, jual 65000.00");
     }
 
     @Test
@@ -74,25 +72,17 @@ class ProductServiceImplTest {
     }
 
     @Test
-    void update_priceChanged_recordsOnlyChangedPricesAndAudit() {
+    void update_priceChanged_rejectsChange() {
         Category category = new Category("Oli", EntityStatus.ACTIVE);
         Product product = new Product("OLI-001", "Oli Motor", category, "botol",
                 new BigDecimal("50000.00"), new BigDecimal("65000.00"), 5);
         when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(product));
         when(categoryRepository.findById(2L)).thenReturn(Optional.of(category));
-        when(productRepository.findLatestSuppliers(any(), any())).thenReturn(List.of());
-        when(productRepository.save(product)).thenReturn(product);
-
-        var response = productService.update(7L, new ProductUpdateRequest("Oli Motor", 2L, "botol",
-                new BigDecimal("52000.00"), new BigDecimal("65000.00"), 5));
-
-        assertEquals(0, response.stok());
-        verify(priceHistoryService).recordIfChanged(product, PriceType.BELI,
-                new BigDecimal("50000.00"), new BigDecimal("52000.00"), null);
-        verify(priceHistoryService, never()).recordIfChanged(product, PriceType.JUAL,
-                new BigDecimal("65000.00"), new BigDecimal("65000.00"), null);
-        verify(auditLogService).record(org.mockito.ArgumentMatchers.eq(AuditAction.PRICE_CHANGE),
-                org.mockito.ArgumentMatchers.eq("products"), org.mockito.ArgumentMatchers.eq(7L), any());
+        assertThrows(BusinessException.class, () -> productService.update(7L,
+                new ProductUpdateRequest("Oli Motor", 2L, "botol",
+                        new BigDecimal("52000.00"), new BigDecimal("65000.00"), 5)));
+        verify(productRepository, never()).save(any());
+        assertEquals(new BigDecimal("50000.00"), product.getHargaBeli());
     }
 
     @Test
@@ -107,7 +97,6 @@ class ProductServiceImplTest {
         productService.update(7L, new ProductUpdateRequest("Oli Motor", 2L, "botol",
                 new BigDecimal("50000.00"), new BigDecimal("65000.00"), 5));
 
-        verify(priceHistoryService, never()).recordIfChanged(any(), any(), any(), any(), any());
         verify(auditLogService, never()).record(org.mockito.ArgumentMatchers.eq(AuditAction.PRICE_CHANGE),
                 any(), any(), any());
     }

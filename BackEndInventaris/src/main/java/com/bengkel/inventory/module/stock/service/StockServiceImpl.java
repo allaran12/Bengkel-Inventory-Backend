@@ -28,15 +28,17 @@ public class StockServiceImpl implements StockService {
     }
 
     @Override @Transactional(rollbackFor = Exception.class)
-    public Product increase(Long productId, int jumlah, MovementType tipe, Long sumberId) {
-        if (jumlah <= 0 || tipe != MovementType.PURCHASE_IN && tipe != MovementType.ADJUSTMENT_IN) {
+    public Product increase(Long productId, int jumlah, MovementType tipe, Long sumberId, java.math.BigDecimal total) {
+        if (jumlah <= 0 || tipe != MovementType.PURCHASE_IN) {
             throw new IllegalArgumentException("Jenis mutasi masuk atau jumlah tidak valid");
         }
         Product product = productRepository.findByIdForUpdate(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         int before = product.getStok();
         try {
-            product.setStok(Math.addExact(before, jumlah));
+            int after = Math.addExact(before, jumlah);
+            product.receiveCost(jumlah, total);
+            product.setStok(after);
         } catch (ArithmeticException exception) {
             throw new BusinessException(ErrorCode.INVALID_TRANSACTION, "Jumlah stok melebihi batas sistem");
         }
@@ -55,6 +57,7 @@ public class StockServiceImpl implements StockService {
                 .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         int before = product.getStok();
         if (before < jumlah) throw new InsufficientStockException(product.getNamaBarang(), before, jumlah);
+        product.releaseCost(jumlah);
         product.setStok(before - jumlah);
         productRepository.save(product);
         movementRepository.save(new StockMovement(product, tipe, sumberId, jumlah, before, product.getStok(),
@@ -69,10 +72,13 @@ public class StockServiceImpl implements StockService {
                 .orElseThrow(() -> new ResourceNotFoundException("Barang tidak ditemukan"));
         int before = product.getStok();
         int difference = stokFisik - before;
+        if (difference > 0) throw new BusinessException(ErrorCode.INVALID_TRANSACTION,
+                "Penambahan stok hanya melalui pembelian dari supplier.");
         if (difference == 0) return product;
+        product.releaseCost(-difference);
         product.setStok(stokFisik);
         productRepository.save(product);
-        MovementType type = difference > 0 ? MovementType.ADJUSTMENT_IN : MovementType.ADJUSTMENT_OUT;
+        MovementType type = MovementType.ADJUSTMENT_OUT;
         movementRepository.save(new StockMovement(product, type, sumberId, Math.abs(difference), before, stokFisik,
                 LocalDateTime.now(), currentUserProvider.getCurrentUser()));
         return product;
